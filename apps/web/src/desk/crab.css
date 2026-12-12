@@ -1,0 +1,1028 @@
+/* Reserve one sprite height outside the existing composer glass. */
+[data-slot="composer-shell"]:has([data-composer-crab]) {
+  --desk-crab-height: 51px;
+  margin-block-start: var(--desk-crab-height);
+}
+
+[data-slot="composer-shell"] [data-chat-composer-form] {
+  position: relative;
+}
+
+.composer-crab {
+  position: absolute;
+  inset-inline: 1rem;
+  bottom: 100%;
+  z-index: 1;
+  height: var(--desk-crab-height);
+  pointer-events: none;
+  color: var(--desk-placeholder);
+}
+.crab {
+  flex: 0 0 78px;
+  overflow: visible;
+  pointer-events: auto;
+}
+.crab rect,
+.crab g {
+  transform-box: fill-box;
+}
+.crab-slot,
+.crab-actor,
+.crab-sprite-box {
+  width: 78px;
+  height: var(--desk-crab-height);
+}
+.crab-actor {
+  position: relative;
+}
+.crab-draggable {
+  width: 78px;
+  pointer-events: auto;
+  touch-action: none;
+  cursor: grab;
+}
+.crab-draggable:active {
+  cursor: grabbing;
+}
+.crab-draggable .crab {
+  transform-origin: 50% 100%;
+}
+/* 被夹住：停止呼吸和眨眼，腿乱蹬 */
+.crab-held .crab-body {
+  animation: none;
+}
+.crab-held .crab-leg {
+  animation: crab-kick 0.18s steps(2, end) infinite alternate;
+}
+.crab-held .crab-leg:nth-child(2n) {
+  animation-delay: -0.09s;
+}
+@keyframes crab-kick {
+  to {
+    transform: translateY(-1px);
+  }
+}
+.crab-body {
+  animation: crab-breathe 2.4s steps(1, end) infinite;
+}
+.crab-eyes {
+  transform-origin: center;
+  animation: crab-blink 4.2s infinite;
+}
+.crab-look .crab-eyes {
+  transform: translate(0.5px, 0.5px);
+}
+.crab-sleep .crab-eyes {
+  animation: none;
+  transform: scaleY(0.15);
+}
+.crab-sleep .crab-body {
+  animation: crab-snooze 2.8s steps(2, end) infinite;
+}
+.crab-zzz {
+  animation: crab-zzz 2.2s steps(4, end) infinite;
+}
+.crab-working .crab-claw-l {
+  animation: crab-claw 0.6s steps(2, end) infinite alternate;
+}
+.crab-thinking .crab-claw-r {
+  transform: translate(-2px, -2px);
+}
+.crab-bulb {
+  animation: crab-glow 2s ease-in-out infinite alternate;
+}
+.cloud-idea-bulb,
+.crab-suggestion-idea .cloud-thinking-sparks {
+  display: none;
+}
+.crab-suggestion-idea .cloud-idea-bulb {
+  display: inline;
+}
+.crab-suggestion-idea .crab {
+  animation: crab-suggestion-hop 0.88s steps(3, end) both;
+}
+.crab-suggestion-idea .crab-bulb {
+  animation: crab-suggestion-light 0.88s ease-out both;
+}
+@keyframes crab-suggestion-hop {
+  22% {
+    transform: translateY(-4px);
+  }
+  46%,
+  100% {
+    transform: none;
+  }
+}
+@keyframes crab-suggestion-light {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  16%,
+  68% {
+    opacity: 1;
+  }
+}
+:root[data-reduce-motion="true"] .crab-suggestion-idea :is(.crab, .crab-bulb) {
+  animation: none !important;
+}
+.crab-writing .crab-body {
+  animation: none;
+}
+.crab-pencil {
+  animation: crab-write 0.55s steps(3, end) infinite;
+}
+.crab-waiting *,
+.crab-error * {
+  animation: none;
+}
+/* Speech rides beside the mascot: right of it on the left half, left of it on the right half. */
+.composer-crab-label {
+  position: absolute;
+  bottom: 0;
+  left: calc(100% + 6px);
+  max-width: var(--crab-label-room, 60vw);
+  display: flex;
+  align-items: baseline;
+  padding-bottom: 10px;
+  pointer-events: none;
+  white-space: nowrap;
+  font-family: var(--font-mono, monospace);
+  font-size: var(--desk-body-size);
+  line-height: var(--desk-body-leading);
+  color: var(--desk-secondary);
+}
+.crab-actor[data-label-side="left"] .composer-crab-label {
+  left: auto;
+  right: calc(100% + 6px);
+  justify-content: flex-end;
+}
+.composer-crab-decoration {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: pre;
+}
+.composer-crab-state {
+  flex-shrink: 0;
+}
+.composer-crab-verb {
+  color: var(--mascot-voice-color);
+}
+.composer-crab-shimmer {
+  animation: crab-shimmer 2s ease-in-out;
+}
+@keyframes crab-breathe {
+  0%,
+  55%,
+  100% {
+    transform: none;
+  }
+  65%,
+  90% {
+    transform: translateY(-1px);
+  }
+}
+@keyframes crab-blink {
+  0%,
+  93%,
+  100% {
+    transform: none;
+  }
+  96% {
+    transform: scaleY(0.15);
+  }
+}
+@keyframes crab-claw {
+  to {
+    transform: translateY(-1px);
+  }
+}
+@keyframes crab-snooze {
+  50% {
+    transform: translateY(1px);
+  }
+}
+@keyframes crab-zzz {
+  0% {
+    opacity: 0;
+    transform: translateY(2px);
+  }
+  30%,
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(2px, -2px);
+  }
+}
+@keyframes crab-glow {
+  to {
+    opacity: 0.65;
+  }
+}
+@keyframes crab-write {
+  50% {
+    transform: translate(1px, -1px);
+  }
+}
+@keyframes crab-shimmer {
+  0%,
+  100% {
+    color: var(--mascot-voice-color);
+    background-position: 100% 0;
+  }
+  10%,
+  90% {
+    color: transparent;
+    background-image: linear-gradient(
+      100deg,
+      var(--mascot-voice-color),
+      rgb(173 114 210),
+      rgb(81 140 174),
+      rgb(217 168 73),
+      var(--mascot-voice-color)
+    );
+    background-size: 250% 100%;
+    background-clip: text;
+  }
+  90% {
+    background-position: 0 0;
+  }
+}
+/* Hover animates the face and claws only; the feet and outer box stay anchored. */
+@media (hover: hover) {
+  .crab:hover .crab-body {
+    animation: none;
+  }
+  .crab:hover .crab-eyes {
+    animation: crab-greet-eyes 1.2s steps(2, end) infinite;
+  }
+  .crab:hover .crab-claw-l {
+    animation: crab-greet-claw 0.4s steps(2, end) infinite alternate;
+  }
+  .crab:hover .crab-claw-r {
+    animation: crab-greet-claw 0.4s steps(2, end) 0.2s infinite alternate;
+  }
+  .crab-sleep:hover .crab-eyes {
+    transform: none;
+  }
+  .crab-sleep:hover .crab-zzz {
+    opacity: 0;
+    animation: none;
+  }
+}
+@keyframes crab-greet-eyes {
+  0%,
+  100% {
+    transform: none;
+  }
+  35%,
+  65% {
+    transform: translateX(0.5px);
+  }
+  85% {
+    transform: scaleY(0.3);
+  }
+}
+@keyframes crab-greet-claw {
+  from {
+    transform: translateY(-0.5px);
+  }
+  to {
+    transform: translateY(-2px);
+  }
+}
+.crab[data-crab-gesture] .crab-prop {
+  animation: crab-prop-in 0.25s ease-out;
+}
+.crab-stir {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: crab-stir 3s ease-in-out infinite;
+}
+.crab-steam {
+  animation: crab-steam 3s ease-out infinite;
+}
+.crab .crab-wrench {
+  transform-box: fill-box;
+  transform-origin: 8.5px 2.7px;
+  animation: crab-tighten 2s ease-in-out infinite;
+}
+.crab-book-first {
+  animation: crab-stack-first 4s ease-in-out infinite;
+}
+.crab-book-last {
+  animation: crab-stack-last 4s ease-in-out infinite;
+}
+.crab-book-push {
+  animation: crab-push-spines 4s ease-in-out infinite;
+}
+.crab-sprout {
+  animation: crab-sprout 4s ease-in-out infinite;
+  transform-origin: 21px 6px;
+}
+.crab-glass {
+  animation: crab-search 3.5s ease-in-out infinite;
+}
+.crab-star {
+  animation: crab-star 3s ease-in-out infinite;
+  transform-origin: 21px -1px;
+}
+.crab[data-crab-gesture="playing"] .crab-body {
+  animation: crab-play 3s ease-in-out infinite;
+}
+.crab[data-crab-gesture="thinking"] .crab-body {
+  animation: crab-thought 4s ease-in-out infinite;
+}
+@keyframes crab-prop-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes crab-stir {
+  0%,
+  30%,
+  54%,
+  100% {
+    transform: translate(0, 0);
+  }
+  15%,
+  70% {
+    transform: translate(0.65px, 0.55px) rotate(-10deg);
+  }
+  84% {
+    transform: translate(-0.35px, 0.3px);
+  }
+}
+@keyframes crab-steam {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translateY(0);
+  }
+  40% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0;
+    transform: translateY(-3px);
+  }
+}
+@keyframes crab-tighten {
+  0%,
+  15%,
+  100% {
+    transform: rotate(9deg);
+  }
+  45%,
+  60% {
+    transform: rotate(-11deg);
+  }
+}
+@keyframes crab-stack-first {
+  0%,
+  8%,
+  100% {
+    opacity: 0;
+    transform: translate(-3px, -2px);
+  }
+  15% {
+    opacity: 1;
+    transform: translate(-3px, -2px);
+  }
+  32%,
+  86% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  95% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+@keyframes crab-stack-last {
+  0%,
+  35%,
+  100% {
+    opacity: 0;
+    transform: translate(-4px, -3px);
+  }
+  43% {
+    opacity: 1;
+    transform: translate(-4px, -3px);
+  }
+  56%,
+  62% {
+    opacity: 1;
+    transform: translate(-1px, 0);
+  }
+  70%,
+  86% {
+    opacity: 1;
+    transform: translate(0, 0);
+  }
+  95% {
+    opacity: 0;
+    transform: translate(0, 0);
+  }
+}
+@keyframes crab-push-spines {
+  0%,
+  48%,
+  85%,
+  100% {
+    transform: translate(-2px, 2.4px);
+  }
+  60%,
+  62% {
+    transform: translate(-1px, 0);
+  }
+  70%,
+  74% {
+    transform: translate(0, 0);
+  }
+}
+@keyframes crab-sprout {
+  0%,
+  20%,
+  100% {
+    transform: scaleY(0.8);
+  }
+  50%,
+  80% {
+    transform: scaleY(1);
+  }
+}
+@keyframes crab-search {
+  0%,
+  25%,
+  100% {
+    transform: translateX(0);
+  }
+  50%,
+  75% {
+    transform: translateX(-2px);
+  }
+}
+@keyframes crab-star {
+  0%,
+  20%,
+  100% {
+    opacity: 0.25;
+    transform: scale(0.6);
+  }
+  50%,
+  75% {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+@keyframes crab-play {
+  0%,
+  20%,
+  100% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-1px) rotate(-3deg);
+  }
+  60% {
+    transform: translateY(0) rotate(3deg);
+  }
+}
+@keyframes crab-thought {
+  0%,
+  20%,
+  100% {
+    transform: rotate(0);
+  }
+  50%,
+  75% {
+    transform: rotate(-4deg);
+  }
+}
+/* During a gesture the working claw shares its tool's transform. */
+.crab[data-crab-gesture] .crab-claw-l {
+  animation: none;
+}
+.crab-cheek {
+  animation: crab-rest-cheek 4s ease-in-out infinite;
+}
+.crab-flick {
+  animation: crab-toss 3s ease-in-out infinite;
+}
+@keyframes crab-rest-cheek {
+  0%,
+  90%,
+  100% {
+    transform: translate(0.5px, 1.8px);
+  }
+  18%,
+  75% {
+    transform: translate(-1px, -0.8px);
+  }
+}
+@keyframes crab-toss {
+  0%,
+  20%,
+  82%,
+  100% {
+    transform: translate(-1px, 1px);
+  }
+  35% {
+    transform: translate(0.5px, -1.4px);
+  }
+  58% {
+    transform: translate(0, -0.5px);
+  }
+}
+/* Gaze and props share a cycle. Moving by one SVG unit reads as three screen pixels. */
+.crab-gaze rect {
+  transform-origin: center;
+}
+[data-crab-gesture="thinking"] .crab-gaze {
+  animation: crab-glance-up 4s ease-in-out infinite;
+}
+[data-crab-gesture="thinking"] .crab-bulb {
+  animation: crab-idea 4s ease-in-out infinite;
+}
+[data-crab-gesture="cooking"] .crab-gaze rect:last-child {
+  animation: crab-watch-pot 3s ease-in-out infinite;
+}
+[data-crab-gesture="making"] .crab-gaze rect:last-child {
+  animation: crab-squint 2s ease-in-out infinite;
+}
+[data-crab-gesture="sorting"] .crab-gaze {
+  animation: crab-check-edges 4s ease-in-out infinite;
+}
+[data-crab-gesture="growing"] .crab-gaze {
+  animation: crab-watch-leaf 4s ease-in-out infinite;
+}
+[data-crab-gesture="exploring"] .crab-gaze {
+  animation: crab-scan 3.5s ease-in-out infinite;
+}
+[data-crab-gesture="playing"] .crab-gaze rect:last-child {
+  animation: crab-wink 3s ease-in-out infinite;
+}
+@keyframes crab-glance-up {
+  0%,
+  10%,
+  95%,
+  100% {
+    transform: translate(0, 1px);
+  }
+  28%,
+  72% {
+    transform: translate(0.5px, -0.5px);
+  }
+}
+@keyframes crab-idea {
+  0%,
+  28%,
+  100% {
+    opacity: 0.25;
+  }
+  42%,
+  78% {
+    opacity: 1;
+  }
+}
+@keyframes crab-watch-pot {
+  0%,
+  22%,
+  64%,
+  100% {
+    transform: none;
+  }
+  38%,
+  48% {
+    transform: translate(0.5px, 0.5px) scale(0.75, 2.4);
+  }
+}
+@keyframes crab-squint {
+  0%,
+  15%,
+  100% {
+    transform: scale(0.85, 1.8);
+  }
+  45%,
+  60% {
+    transform: translate(0.5px, -0.5px) scale(1.05, 0.8);
+  }
+}
+@keyframes crab-check-edges {
+  0%,
+  15%,
+  100% {
+    transform: none;
+  }
+  30%,
+  48% {
+    transform: translate(0, 0.75px);
+  }
+  60%,
+  80% {
+    transform: translate(0.85px, -0.5px);
+  }
+}
+@keyframes crab-watch-leaf {
+  0%,
+  20%,
+  100% {
+    transform: translate(0, 0.75px);
+  }
+  52%,
+  80% {
+    transform: translate(0.5px, -0.75px);
+  }
+}
+@keyframes crab-scan {
+  0%,
+  8%,
+  90%,
+  100% {
+    transform: translate(0.5px, 0);
+  }
+  24%,
+  65% {
+    transform: translate(-0.75px, -0.5px);
+  }
+}
+@keyframes crab-wink {
+  0%,
+  43%,
+  66%,
+  100% {
+    transform: scale(0.7, 2.6);
+  }
+  50%,
+  58% {
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .crab[data-crab-gesture] * {
+    animation: none !important;
+  }
+}
+html[data-reduce-motion="true"] .crab[data-crab-gesture] *,
+html[data-reduce-motion="true"] .gemini-star * {
+  animation: none !important;
+}
+@keyframes violet-flow {
+  0%,
+  100% {
+    fill: rgb(244 152 231);
+  }
+  24%,
+  76% {
+    fill: rgb(133 79 193);
+  }
+  47% {
+    fill: rgb(108 162 249);
+  }
+}
+.violet-pixel {
+  animation: violet-flow 4s ease-in-out infinite;
+}
+.composer-crab:has(.crab-violet) :is(.composer-crab-verb, .composer-crab-state) {
+  color: color-mix(in srgb, rgb(161 119 188) 75%, var(--desk-secondary));
+}
+.crab-track {
+  position: relative;
+  flex: none;
+}
+.crab-speed {
+  position: absolute;
+  top: 27px;
+  left: -11px;
+  width: 17px;
+  pointer-events: none;
+  opacity: 0;
+  animation: crab-speed 0.68s ease-out;
+}
+.crab-speed-task {
+  animation: crab-task-burst 4s ease-out 2.25s infinite;
+}
+@keyframes crab-task-burst {
+  0%,
+  17%,
+  100% {
+    opacity: 0;
+  }
+  3%,
+  9% {
+    opacity: 0.85;
+  }
+  17%,
+  100% {
+    transform: translateX(-4px);
+  }
+}
+.crab-speed i {
+  display: block;
+  height: 2px;
+  margin: 0 0 3px auto;
+  background: var(--desk-secondary, currentColor);
+  border-radius: 1px;
+}
+.crab-speed i:first-child {
+  width: 11px;
+}
+.crab-speed i:last-child {
+  width: 8px;
+}
+@keyframes crab-speed {
+  0%,
+  100% {
+    opacity: 0;
+  }
+  20%,
+  52% {
+    opacity: 0.85;
+  }
+  100% {
+    transform: translateX(-4px);
+  }
+}
+.crab-run {
+  transform-origin: 50% 95%;
+  animation: crab-two-steps 0.64s ease-in-out;
+}
+@keyframes crab-two-steps {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translate(2px, -2px) rotate(2deg);
+  }
+  50% {
+    transform: translateX(3px);
+  }
+  75% {
+    transform: translate(4px, -2px) rotate(2deg);
+  }
+}
+.crab-run svg > g:first-of-type > rect {
+  animation: crab-step 0.32s ease-in-out 2;
+}
+.crab-run svg > g:first-of-type > rect:nth-child(even) {
+  animation-direction: reverse;
+}
+@keyframes crab-step {
+  0%,
+  100% {
+    transform: none;
+  }
+  25% {
+    transform: translateX(1px);
+  }
+  75% {
+    transform: translateX(-1px);
+  }
+}
+.crab-violet :is(.crab-grip-skin, .crab-face-skin, .crab-claw-l, .crab-claw-r),
+.crab-violet > g:first-of-type > rect {
+  fill: rgb(133 79 193);
+}
+.crab-violet :is(.crab-grip-skin, .crab-face-skin),
+.crab-violet > g:first-of-type > rect {
+  animation: violet-flow 4s ease-in-out infinite;
+  animation-delay: -1.2s;
+}
+/* Codex fluffy blue cloud animations & composer peek-behind mascot swap */
+.cloud-cursor {
+  animation: cloud-cursor-blink 1.1s steps(1, end) infinite;
+}
+.cloud-spark {
+  animation: cloud-spark-pulse 1.3s steps(2, end) infinite;
+}
+@keyframes cloud-cursor-blink {
+  0%,
+  52% {
+    opacity: 1;
+  }
+  56%,
+  100% {
+    opacity: 0.18;
+  }
+}
+@keyframes cloud-spark-pulse {
+  0%,
+  100% {
+    opacity: 0.3;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 1;
+    transform: translateY(-1px);
+  }
+}
+/* Antigravity floating four-color sparkle animations */
+.gemini-star .crab-body {
+  transform-origin: center;
+  animation: star-float 2.4s ease-in-out infinite;
+}
+.gemini-star .star-shadow {
+  transform-origin: center;
+  animation: star-shadow-pulse 2.4s ease-in-out infinite;
+}
+.gemini-star .star-spark {
+  animation: star-spark-twinkle 1.6s ease-in-out infinite;
+}
+.gemini-star.crab-thinking .crab-body {
+  animation: star-think-bob 1.5s ease-in-out infinite;
+}
+.gemini-star.crab-sleep .crab-body {
+  animation: star-snooze 3s ease-in-out infinite;
+}
+.gemini-star.crab-sleep .star-shadow {
+  animation: none;
+  opacity: 0.45;
+}
+.gemini-star.crab-held .crab-body {
+  animation: star-held-flip 0.85s ease-in-out infinite;
+}
+.gemini-star.crab-held .star-shadow {
+  animation: none;
+  opacity: 0.14;
+}
+@keyframes star-float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-2px);
+  }
+}
+@keyframes star-shadow-pulse {
+  0%,
+  100% {
+    opacity: 0.34;
+    transform: scaleX(1);
+  }
+  50% {
+    opacity: 0.18;
+    transform: scaleX(0.84);
+  }
+}
+@keyframes star-spark-twinkle {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+@keyframes star-think-bob {
+  0%,
+  100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  25% {
+    transform: translateY(-2.5px) rotate(-3deg);
+  }
+  75% {
+    transform: translateY(-2.5px) rotate(3deg);
+  }
+}
+@keyframes star-snooze {
+  0%,
+  100% {
+    transform: translateY(3.5px);
+  }
+  50% {
+    transform: translateY(4px);
+  }
+}
+@keyframes star-held-flip {
+  0%,
+  100% {
+    transform: translateY(-1.5px) rotate(180deg);
+  }
+  50% {
+    transform: translateY(-0.5px) rotate(174deg);
+  }
+}
+.mascot-swap-stage {
+  position: relative;
+  overflow: hidden;
+}
+.mascot-swap-actor {
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  transform-origin: 50% 100%;
+  will-change: transform, opacity;
+}
+.mascot-peek-out {
+  pointer-events: none;
+  animation: mascot-peek-out 170ms cubic-bezier(0.5, 0, 0.8, 0.3) forwards;
+}
+.mascot-peek-in {
+  animation: mascot-peek-in 240ms cubic-bezier(0.2, 0.9, 0.3, 1) 140ms both;
+}
+@keyframes mascot-peek-out {
+  0% {
+    transform: translateY(0) scaleY(1);
+  }
+  25% {
+    transform: translateY(4px) scaleY(0.88);
+  }
+  100% {
+    transform: translateY(58px) scaleY(0.95);
+  }
+}
+@keyframes mascot-peek-in {
+  0% {
+    transform: translateY(58px);
+    opacity: 0.9;
+  }
+  62% {
+    transform: translateY(-5px) scaleY(1.06);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(2px) scaleY(0.95);
+  }
+  100% {
+    transform: translateY(0) scaleY(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mascot-peek-out,
+  .mascot-peek-in,
+  .cloud-cursor,
+  .cloud-spark,
+  .violet-pixel {
+    animation: none !important;
+  }
+  .mascot-peek-out {
+    display: none;
+  }
+  .crab-speed,
+  .crab-run,
+  .crab-run svg > g:first-of-type > rect {
+    animation: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .crab,
+  .crab *,
+  .composer-crab-shimmer {
+    animation: none !important;
+  }
+}
+
+.composer-crab svg[data-mascot="deepseek"] {
+  display: block;
+  pointer-events: auto;
+}
+
+[data-whale-blink] {
+  visibility: hidden;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :root:not([data-reduce-motion="true"]) .composer-crab [data-whale-pose="idle"] [data-whale-body] {
+    animation: crab-breathe 2.4s steps(1, end) infinite;
+  }
+
+  :root:not([data-reduce-motion="true"])
+    .composer-crab
+    [data-whale-pose="idle"]
+    [data-whale-frame] {
+    animation: whale-open-eyes 4.2s step-end infinite;
+  }
+
+  :root:not([data-reduce-motion="true"]) .composer-crab [data-whale-blink] {
+    animation: whale-closed-eyes 4.2s step-end infinite;
+  }
+}
+
+@keyframes whale-open-eyes {
+  95% {
+    visibility: hidden;
+  }
+  99% {
+    visibility: visible;
+  }
+}
+
+@keyframes whale-closed-eyes {
+  95% {
+    visibility: visible;
+  }
+  99% {
+    visibility: hidden;
+  }
+}

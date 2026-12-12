@@ -1,0 +1,168 @@
+/*
+ * Squad launch animation: the two puzzle pieces slide together, click, then
+ * the logo opens into the app. squad-splash.js adds and removes the overlay;
+ * the static boot shell underneath shows the same assembled logo.
+ */
+#squad-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #ffffff;
+  color: #262626;
+  pointer-events: none;
+  transition: opacity 280ms ease;
+}
+
+html.dark #squad-splash {
+  background: #000000;
+  color: #f5f5f5;
+}
+
+html[data-theme-selected="true"] #squad-splash {
+  background: var(--boot-background);
+  color: var(--boot-foreground);
+}
+
+#squad-splash svg {
+  width: 120px;
+  height: 99px;
+  overflow: visible;
+  transition:
+    transform 300ms cubic-bezier(0.4, 0, 1, 1),
+    opacity 240ms ease;
+}
+
+#squad-splash .squad-splash-art,
+#squad-splash .piece-orange,
+#squad-splash .piece-blue {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+#squad-splash .squad-splash-art {
+  animation: squad-splash-thunk 760ms 60ms both;
+}
+
+#squad-splash .piece-orange {
+  animation: squad-splash-orange 760ms 60ms both;
+}
+
+#squad-splash .piece-blue {
+  animation: squad-splash-blue 760ms 60ms both;
+}
+
+#squad-splash .squad-splash-spark {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 18;
+  stroke-linecap: round;
+  stroke-dasharray: 34 200;
+  stroke-dashoffset: 34;
+  opacity: 0;
+  animation: squad-splash-spark 320ms 520ms cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+
+/* Drift in, accelerate into contact at 62%, press together, settle. */
+@keyframes squad-splash-orange {
+  0% {
+    opacity: 0;
+    transform: translateX(-380px) rotate(-12deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(-300px) rotate(-9deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+  }
+  62% {
+    transform: translateX(0) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    transform: translateX(6px);
+  }
+  84% {
+    transform: translateX(-2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes squad-splash-blue {
+  0% {
+    opacity: 0;
+    transform: translateX(380px) rotate(12deg);
+    animation-timing-function: cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+  30% {
+    opacity: 1;
+    transform: translateX(300px) rotate(9deg);
+    animation-timing-function: cubic-bezier(0.55, 0, 0.9, 0.45);
+  }
+  62% {
+    transform: translateX(0) rotate(0deg);
+    animation-timing-function: ease-out;
+  }
+  70% {
+    transform: translateX(-6px);
+  }
+  84% {
+    transform: translateX(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+/* The click: the joined logo dips, then springs back. */
+@keyframes squad-splash-thunk {
+  0%,
+  62% {
+    transform: scale(1);
+  }
+  70% {
+    transform: scale(0.94);
+  }
+  84% {
+    transform: scale(1.04);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+@keyframes squad-splash-spark {
+  0% {
+    stroke-dashoffset: 34;
+    opacity: 0;
+  }
+  15% {
+    opacity: 0.6;
+  }
+  100% {
+    stroke-dashoffset: -80;
+    opacity: 0;
+  }
+}
+
+/* App is ready: the logo opens toward the viewer as the overlay clears. */
+#squad-splash.is-opening {
+  opacity: 0;
+}
+
+#squad-splash.is-opening svg {
+  transform: scale(1.14);
+  opacity: 0;
+}
+
+/* App is still starting: hand over to the identical static logo underneath. */
+#squad-splash.is-revealing {
+  transition-duration: 160ms;
+  opacity: 0;
+}
