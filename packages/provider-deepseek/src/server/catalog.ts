@@ -14,12 +14,31 @@ export const DEEPSEEK_DEFAULT_MODEL = "default";
 export const DEEPSEEK_EFFORT_OPTION = "reasoning_effort";
 
 const EMPTY_CAPABILITIES = createModelCapabilities({ optionDescriptors: [] });
+// DSH advertises effort only for the active model. Its built-in routes support these
+// levels before the first session, without starting an agent during a status check.
+const BUILT_IN_CAPABILITIES = createModelCapabilities({
+  optionDescriptors: [
+    {
+      id: DEEPSEEK_EFFORT_OPTION,
+      label: "Reasoning effort",
+      type: "select",
+      role: "reasoning",
+      currentValue: "high",
+      options: [
+        { id: "off", label: "Off" },
+        { id: "low", label: "Low" },
+        { id: "high", label: "High", isDefault: true },
+        { id: "max", label: "Max" },
+      ],
+    },
+  ],
+});
 const DEFAULT_MODELS: ReadonlyArray<ServerProviderModel> = [
   {
     slug: DEEPSEEK_DEFAULT_MODEL,
     name: "DeepSeek default",
     isCustom: false,
-    capabilities: EMPTY_CAPABILITIES,
+    capabilities: BUILT_IN_CAPABILITIES,
   },
 ];
 
@@ -36,7 +55,12 @@ export const makeDeepSeekCatalog = Effect.fn("DeepSeek.makeCatalog")(function* (
       configOptions: configOptions.filter((option) => option.id === DEEPSEEK_EFFORT_OPTION),
       modeState: undefined,
     });
+    const activeCapabilities = createModelCapabilities({ optionDescriptors: effortOptions });
     yield* SubscriptionRef.update(models, (previous) => {
+      const previousDefault = previous.find((model) => model.isDefault)?.slug;
+      const defaultSlug = choices.some(({ value }) => value === previousDefault)
+        ? previousDefault
+        : modelOption.currentValue;
       const previousCapabilities = new Map(
         previous.map((model) => [model.slug, model.capabilities]),
       );
@@ -44,6 +68,13 @@ export const makeDeepSeekCatalog = Effect.fn("DeepSeek.makeCatalog")(function* (
       const next = modelOption.options.flatMap((entry) => {
         const group = "options" in entry ? entry.name.trim() : "";
         const entries = "options" in entry ? entry.options : [entry];
+        // ACP v1 uses "group" on the wire, while v2 uses "groupId".
+        const groupId =
+          "groupId" in entry ? entry.groupId : "group" in entry ? entry.group : undefined;
+        const initialCapabilities =
+          groupId === "deepseek-official" || groupId === "deepseek-account"
+            ? BUILT_IN_CAPABILITIES
+            : EMPTY_CAPABILITIES;
         return entries.flatMap(({ value, name }) => {
           if (!value.trim() || seen.has(value)) return [];
           seen.add(value);
@@ -54,10 +85,13 @@ export const makeDeepSeekCatalog = Effect.fn("DeepSeek.makeCatalog")(function* (
               name: group ? `${label} (${group})` : label,
               shortName: label,
               isCustom: false,
+              ...(value === defaultSlug
+                ? { isDefault: true, aliases: [DEEPSEEK_DEFAULT_MODEL] }
+                : {}),
               capabilities:
                 value === modelOption.currentValue
-                  ? createModelCapabilities({ optionDescriptors: effortOptions })
-                  : (previousCapabilities.get(value) ?? EMPTY_CAPABILITIES),
+                  ? activeCapabilities
+                  : (previousCapabilities.get(value) ?? initialCapabilities),
             },
           ];
         });

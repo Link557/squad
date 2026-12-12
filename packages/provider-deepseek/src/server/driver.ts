@@ -35,7 +35,7 @@ import { DEEPSEEK_INSTALL_COMMAND, DeepSeekSettings } from "../settings.ts";
 import { listDeepSeekSessions, probeDeepSeekModels } from "./acpSupport.ts";
 import { makeDeepSeekAdapter } from "./adapter.ts";
 import { deepSeekBalanceNotChecked, makeDeepSeekBalanceProbe } from "./balance.ts";
-import { makeDeepSeekCatalog } from "./catalog.ts";
+import { DEEPSEEK_DEFAULT_MODEL, makeDeepSeekCatalog } from "./catalog.ts";
 import { readDeepSeekCredentials } from "./credentials.ts";
 import {
   DEEPSEEK_DRIVER,
@@ -116,11 +116,17 @@ export const DeepSeekDriver: ProviderDriver<DeepSeekSettings, DeepSeekDriverEnv>
       accentColor,
       continuationGroupKey: continuationIdentity.continuationKey,
     });
+    const modelsIncomplete = (models: Effect.Success<typeof catalog.get>) =>
+      models.length === 1 && models[0]?.slug === DEEPSEEK_DEFAULT_MODEL;
     const makeSnapshot = (
       checkedAt: string,
       models: Effect.Success<typeof catalog.get>,
       probe: Parameters<typeof deepSeekSnapshot>[3],
-    ) => stamp(deepSeekSnapshot(settings, checkedAt, models, probe));
+    ) =>
+      stamp({
+        ...deepSeekSnapshot(settings, checkedAt, models, probe),
+        modelsIncomplete: modelsIncomplete(models),
+      });
     const snapshotSettings = yield* makeProviderSnapshotSettingsSource(settings);
 
     const checkProvider = Effect.gen(function* () {
@@ -239,7 +245,9 @@ export const DeepSeekDriver: ProviderDriver<DeepSeekSettings, DeepSeekDriverEnv>
       enrichSnapshot: ({ snapshot: current, publishSnapshot }) =>
         catalog.changes.pipe(
           Stream.changes,
-          Stream.runForEach((models) => publishSnapshot({ ...current, models })),
+          Stream.runForEach((models) =>
+            publishSnapshot({ ...current, models, modelsIncomplete: modelsIncomplete(models) }),
+          ),
         ),
     }).pipe(
       Effect.mapError(

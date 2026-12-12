@@ -16,7 +16,7 @@ import * as Stream from "effect/Stream";
 import { DeepSeekSettings } from "../settings.ts";
 import { listDeepSeekSessions, makeDeepSeekRuntime, probeDeepSeekModels } from "./acpSupport.ts";
 import { applyDeepSeekModel } from "./adapter.ts";
-import { makeDeepSeekCatalog } from "./catalog.ts";
+import { DEEPSEEK_DEFAULT_MODEL, makeDeepSeekCatalog } from "./catalog.ts";
 import { readDeepSeekCredentials } from "./credentials.ts";
 import { deepSeekVersion } from "./status.ts";
 
@@ -52,6 +52,7 @@ const config = () => [
   {id:"model", name:"Model", category:"model", type:"select", currentValue:selected, options:[
     {group:"deepseek-official",name:"Developer API",options:[{value:official,name:"Flash"}]},
     {group:"deepseek-account",name:"Account",options:[{value:account,name:"Flash"}]},
+    {group:"custom",name:"Gateway",options:[{value:"custom",name:"Custom"}]},
   ]},
   {id:"reasoning_effort",name:"Reasoning",category:"thought_level",type:"select",currentValue:effort,
    options:(selected === account ? ["low","max"] : ["high"]).map((value)=>({value,name:value}))},
@@ -141,11 +142,29 @@ describe("DeepSeek ACP", () => {
           ].join("\n"),
         );
         const catalog = yield* makeDeepSeekCatalog();
+        const levels = (slug: string) =>
+          catalog.get.pipe(
+            Effect.map((models) => {
+              const descriptor = models
+                .find((model) => model.slug === slug || model.aliases?.includes(slug))
+                ?.capabilities?.optionDescriptors?.find(
+                  (option) => option.id === "reasoning_effort",
+                );
+              return descriptor?.type === "select" ? descriptor.options.map(({ id }) => id) : [];
+            }),
+          );
+
+        const builtIn = ["off", "low", "high", "max"];
+        assert.deepEqual(yield* levels(DEEPSEEK_DEFAULT_MODEL), builtIn);
         yield* probeDeepSeekModels(context, catalog.update);
         assert.deepEqual(
           (yield* catalog.get).map((model) => model.slug),
-          [OFFICIAL, ACCOUNT],
+          [OFFICIAL, ACCOUNT, "custom"],
         );
+        assert.deepEqual(yield* levels(OFFICIAL), builtIn);
+        assert.deepEqual(yield* levels(ACCOUNT), ["low", "max"]);
+        assert.deepEqual(yield* levels(DEEPSEEK_DEFAULT_MODEL), ["low", "max"]);
+        assert.deepEqual(yield* levels("custom"), []);
 
         const listed = yield* listDeepSeekSessions(context, { cwd: home });
         assert.equal(listed.sessions[0]?.sessionId, "stored-session");
@@ -192,6 +211,8 @@ describe("DeepSeek ACP", () => {
                 options: [{ id: "reasoning_effort", value: "unsupported" }],
               },
             });
+            assert.deepEqual(yield* levels(OFFICIAL), ["high"]);
+            assert.deepEqual(yield* levels(DEEPSEEK_DEFAULT_MODEL), ["low", "max"]);
             yield* runtime.handleRequestPermission(() =>
               Effect.succeed({
                 outcome: { outcome: "selected", optionId: "allow-once" },

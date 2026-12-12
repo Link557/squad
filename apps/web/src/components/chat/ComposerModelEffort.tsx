@@ -556,17 +556,19 @@ export function ComposerEffortColumn(props: { traits: TraitsSelectionInput | nul
     props.traits && visibility
       ? columnControls(visibility.selectDescriptors, visibility.booleanDescriptors)
       : null;
+  const effortLabel = controls?.effort?.descriptor.label;
+  const heading =
+    !effortLabel && controls?.others.length
+      ? gt({ context: "heading for model options" })`Options`
+      : effortLabel && effortLabel !== "Reasoning effort"
+        ? effortLabel
+        : gt({ context: "heading for reasoning effort levels" })`Effort`;
   return (
     <>
       {/* Matches the search row's box, so one rule runs across the top of the popup. */}
       <div className="shrink-0 px-3 pt-2.5">
         <div className="flex h-8.25 -translate-y-px items-center gap-2 border-b border-border/70 pb-1.5 text-sm">
-          <span className="text-muted-foreground">
-            {controls?.effort?.descriptor.label ??
-              (controls?.others.length
-                ? gt({ context: "heading for model options" })`Options`
-                : gt({ context: "heading for reasoning effort levels" })`Effort`)}
-          </span>
+          <span className="text-muted-foreground">{heading}</span>
           <span className="ms-auto min-w-0 truncate text-muted-foreground text-xs">
             {picker.modelLabel}
           </span>

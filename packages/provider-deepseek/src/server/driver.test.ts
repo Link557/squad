@@ -209,6 +209,7 @@ it.live(
       // 1. 401 on stale-file-key -> account auth, message cites resolved DSH_HOME file, chat ACP uses account patch.
       const rejectedSnapshot = yield* instance.snapshot.refresh;
       expect(rejectedSnapshot.status).toBe("ready");
+      expect(rejectedSnapshot.modelsIncomplete).toBe(true);
       expect(rejectedSnapshot.auth).toEqual({
         status: "authenticated",
         label: "DeepSeek account",
@@ -219,6 +220,7 @@ it.live(
       // 2. Transient 503 on same stale-file-key -> keeps account auth and chat ACP account patch.
       balanceResponse = () => new Response(null, { status: 503 });
       const transientSnapshot = yield* instance.snapshot.refresh;
+      expect(transientSnapshot.modelsIncomplete).toBe(false);
       expect(transientSnapshot.status).toBe("ready");
       expect(transientSnapshot.auth).toEqual({
         status: "authenticated",
