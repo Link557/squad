@@ -105,6 +105,8 @@ vi.mock(import("../state/usage"), async (original) => ({
     const environments = [...fixture.presentations].map(([id, presentation]) => ({
       environmentId: EnvironmentId.make(id),
       label: presentation.entry.target.label,
+      pinned: false,
+      accessRequests: [],
       isConnected: true,
       isPending: false,
       canReadDiagnostics: true,
@@ -130,7 +132,7 @@ vi.mock(import("../state/usage"), async (original) => ({
       selectedEnvironments: environments.filter(
         ({ environmentId }) => ids == null || ids.has(environmentId),
       ),
-      shown: { window, merged },
+      shown: { window, merged, environments },
       isPartial: false,
       isPending: false,
       refresh: async () => {},
@@ -544,7 +546,7 @@ it("shows balance details on hover and focus and navigates to filtered DeepSeek 
 
 it("omits DeepSeek balance and quota rows from menu bar limits", async () => {
   await using screen = await render(<MenuBarUsagePopover />);
-  await expect.element(screen.getByText(/当前还没有可展示的订阅额度/)).toBeVisible();
+  await expect.element(screen.getByText("暂无订阅额度。")).toBeVisible();
   await expect.element(screen.getByText(/DeepSeek/)).not.toBeInTheDocument();
   await expect.element(screen.getByText("查询超时，请刷新余额。")).not.toBeInTheDocument();
   await expect.element(screen.getByText("Native balance window")).not.toBeInTheDocument();

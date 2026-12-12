@@ -225,20 +225,14 @@ export const DeepSeekDriver: ProviderDriver<DeepSeekSettings, DeepSeekDriverEnv>
       streamSettings: snapshotSettings.streamSettings,
       haveSettingsChanged: haveProviderSnapshotSettingsChanged,
       initialSnapshot: () =>
-        DateTime.now.pipe(
-          Effect.flatMap((now) =>
-            catalog.get.pipe(
-              Effect.map((models) =>
-                makeSnapshot(DateTime.formatIso(now), models, {
-                  installed: false,
-                  version: null,
-                  status: "warning",
-                  auth: { status: "unknown" },
-                  message: "Checking DeepSeek Harness CLI availability…",
-                }),
-              ),
-            ),
-          ),
+        Effect.zipWith(DateTime.now, catalog.get, (now, models) =>
+          makeSnapshot(DateTime.formatIso(now), models, {
+            installed: false,
+            version: null,
+            status: "warning",
+            auth: { status: "unknown" },
+            message: "Checking DeepSeek Harness CLI availability…",
+          }),
         ),
       checkProvider,
       refreshInterval: "5 minutes",
@@ -273,8 +267,9 @@ export const DeepSeekDriver: ProviderDriver<DeepSeekSettings, DeepSeekDriverEnv>
       updateCatalog: catalog.update,
     }).pipe(
       Effect.mapError(
-        () =>
+        (cause) =>
           new ProviderDriverError({
+            cause,
             driver: DEEPSEEK_DRIVER,
             instanceId,
             detail: "Could not create the DeepSeek ACP adapter.",
@@ -298,8 +293,9 @@ export const DeepSeekDriver: ProviderDriver<DeepSeekSettings, DeepSeekDriverEnv>
       refreshModels: () =>
         captureRuntimeServices(probeDeepSeekModels(runtimeContext, catalog.update)).pipe(
           Effect.mapError(
-            () =>
+            (cause) =>
               new ProviderDriverError({
+                cause,
                 driver: DEEPSEEK_DRIVER,
                 instanceId,
                 detail: "Could not refresh the DeepSeek ACP model catalog.",

@@ -38,11 +38,7 @@ export function SkillsAgentBar(props: {
 
   const renderDirectoryLink = (directory: string, exists: boolean) => {
     const disabled = !exists || !canRevealInFinder;
-    const reason = !canRevealInFinder
-      ? "只能在运行这个环境的电脑上用访达打开。"
-      : !exists
-        ? "目录还没创建，新建第一个技能时会自动创建。"
-        : undefined;
+    const reason = exists && !canRevealInFinder ? "请在该环境的电脑上打开访达。" : undefined;
 
     const button = (
       <Button
@@ -97,7 +93,7 @@ export function SkillsAgentBar(props: {
       </div>
 
       {locationsPending && locations === null ? (
-        <p className="text-sm text-muted-foreground">正在读取技能目录信息…</p>
+        <p className="text-sm text-muted-foreground">正在读取技能目录…</p>
       ) : locations && locations.supported ? (
         <div className="flex flex-wrap items-center gap-x-1 gap-y-1 text-sm text-muted-foreground">
           <span>全局技能目录：</span>
@@ -107,7 +103,7 @@ export function SkillsAgentBar(props: {
             <span>未配置</span>
           )}
           {locations.userDirectory && !locations.userDirectoryExists ? (
-            <span>（目录还没创建，新建第一个技能时会自动创建。）</span>
+            <span>首次新建技能时会创建此目录。</span>
           ) : null}
         </div>
       ) : null}

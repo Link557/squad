@@ -1,4 +1,4 @@
-import { ProviderDriverKind, UsageProviderKind } from "@t3tools/contracts";
+import { PROVIDER_DISPLAY_NAMES, ProviderDriverKind, UsageProviderKind } from "@t3tools/contracts";
 
 import {
   agentForUsageProvider,
@@ -18,11 +18,15 @@ type RegisteredUsageProvider = (typeof AGENTS)[ComposerMascot]["usageProvider"];
 
 const OTHER_PROVIDERS = {
   grok: {
-    label: "Grok Build",
+    label: PROVIDER_DISPLAY_NAMES[ProviderDriverKind.make("grok")] ?? "Grok",
     color: "color-mix(in oklab, var(--contrast-foreground) 72%, var(--background))",
     driverKind: ProviderDriverKind.make("grok"),
   },
-  cursor: { label: "Cursor", color: "#8b8b8b", driverKind: ProviderDriverKind.make("cursor") },
+  cursor: {
+    label: PROVIDER_DISPLAY_NAMES[ProviderDriverKind.make("cursor")] ?? "Grok Build",
+    color: "#8b8b8b",
+    driverKind: ProviderDriverKind.make("cursor"),
+  },
   opencode: {
     label: "OpenCode",
     color: "#5b9bbd",

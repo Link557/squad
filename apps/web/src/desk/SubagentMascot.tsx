@@ -95,7 +95,8 @@ export function BackgroundWorkMascotStack(props: {
       {subagentTasks.map((task) => {
         const item = props.turnItems.findLast((candidate) =>
           task.itemId === undefined
-            ? (candidate.nativeItemRef?.nativeId || candidate.id) === task.taskId
+            ? (candidate.nativeItemRef?.nativeId || candidate.id) ===
+              (task.nativeItemId ?? task.taskId)
             : candidate.id === task.itemId,
         );
         return (

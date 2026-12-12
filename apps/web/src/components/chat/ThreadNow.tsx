@@ -1,6 +1,7 @@
 import { CircleAlertIcon, RefreshCwIcon } from "lucide-react";
-import type { ReactNode } from "react";
+import { useLayoutEffect, useRef, type ReactNode } from "react";
 
+import { observeResize } from "~/lib/observeResize";
 import { threadSyncLabel, type ThreadSyncPhase } from "../../threadSync";
 import { cn } from "~/lib/utils";
 import { useMessages } from "gt-react";
@@ -17,11 +18,12 @@ export interface ThreadNowItem {
 
 /** Matches ThreadStatusLine, so every line at the end of the timeline reads as one family. */
 const lineClassName = cn(
-  "mx-auto flex w-full min-w-0 max-w-(--chat-content-max-width) items-center gap-1.5 px-1 pb-2 text-xs text-muted-foreground [&_svg]:size-3.5 [&_svg]:shrink-0",
+  "mx-auto flex w-full min-w-0 max-w-(--chat-content-max-width) items-center text-sm text-muted-foreground",
   // Inline actions keep their text size but get a finger-sized hit area on touch.
   "pointer-coarse:[&_[data-slot=inline-button]]:relative pointer-coarse:[&_[data-slot=inline-button]]:after:absolute pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-x-1.5 pointer-coarse:[&_[data-slot=inline-button]]:after:-inset-y-3.5",
   "transition-opacity duration-150 ease-out starting:opacity-0 motion-reduce:transition-none",
 );
+const standardLine = "gap-1.5 px-1 pb-2 [&_svg]:size-3.5 [&_svg]:shrink-0";
 
 /** One line of thread state at the end of the timeline: icon, title, detail, then actions. */
 function ThreadNowLine({
@@ -32,66 +34,68 @@ function ThreadNowLine({
   /** Announces the line when it appears; only for something that needs the user. */
   readonly announce?: boolean;
 }) {
-  if (item.variant === "pill") {
-    return (
-      <div
-        role={announce ? "alert" : undefined}
-        className={cn(
-          "mx-auto mb-2 flex w-full min-w-0 max-w-(--chat-content-max-width) items-center gap-2.5 rounded-xl bg-muted/45 px-3 py-1.5 text-xs text-muted-foreground",
-          "transition-all duration-150 ease-out hover:bg-muted/65 starting:opacity-0 motion-reduce:transition-none",
-        )}
-        data-thread-now-line="true"
-      >
-        <span aria-hidden className="flex shrink-0 items-center justify-center">
-          {item.icon}
-        </span>
-        <span className="min-w-0 flex-1 truncate">
-          <span className="font-medium text-foreground">{item.title}</span>
-          {item.description ? (
-            <>
-              {" "}
-              <span className="ms-1 text-muted-foreground/75">{item.description}</span>
-            </>
-          ) : null}
-        </span>
-        {item.actions ? (
-          <span className="flex shrink-0 items-center gap-1.5">{item.actions}</span>
-        ) : null}
-      </div>
-    );
-  }
+  const textRef = useRef<HTMLSpanElement>(null);
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- only layout knows whether the text fits, and new text can overflow without a resize; actions that only repeat the text show when it does not fit
+  useLayoutEffect(() => {
+    const text = textRef.current;
+    if (!text) return;
+    const measure = () =>
+      text.parentElement?.toggleAttribute("data-text-cut-off", text.scrollWidth > text.clientWidth);
+    measure();
+    return observeResize(text, measure);
+  });
+  const pill = item.variant === "pill";
   return (
     <div
       role={announce ? "alert" : undefined}
-      className={cn(lineClassName, "items-baseline")}
+      className={cn(
+        lineClassName,
+        pill
+          ? "mb-2 gap-2.5 rounded-xl bg-muted/45 px-3 py-1.5 transition-[background-color,opacity] hover:bg-muted/65"
+          : [standardLine, "items-baseline"],
+      )}
       data-thread-now-line="true"
     >
-      <span aria-hidden className="flex size-3.5 shrink-0 self-center items-center justify-center">
+      <span
+        aria-hidden
+        className={cn("flex shrink-0 self-center items-center justify-center", !pill && "size-3.5")}
+      >
         {item.icon}
       </span>
-      <span className="min-w-0 truncate">
-        {item.title}
+      <span ref={textRef} className={cn("min-w-0 truncate", pill && "flex-1")}>
+        {pill ? <span className="font-medium text-foreground">{item.title}</span> : item.title}
         {item.description ? (
           <>
             {" "}
-            <span className="ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80">
+            <span
+              className={
+                pill ? "ms-1" : "ms-0.5 text-muted-foreground/60 light:text-muted-foreground/80"
+              }
+            >
               {item.description}
             </span>
           </>
         ) : null}
       </span>
       {item.actions ? (
-        <span className="ms-1.5 flex shrink-0 items-baseline gap-2.5">{item.actions}</span>
+        <span
+          className={cn(
+            "flex shrink-0",
+            pill ? "items-center gap-1.5" : "ms-1.5 items-baseline gap-2.5",
+          )}
+        >
+          {item.actions}
+        </span>
       ) : null}
     </div>
   );
 }
 
-function ThreadSyncLine({ phase }: { readonly phase: ThreadSyncPhase }) {
+export function ThreadSyncStatus({ phase }: { readonly phase: ThreadSyncPhase }) {
   const m = useMessages();
   return (
     <div
-      className={lineClassName}
+      className={cn(lineClassName, standardLine, "pb-0")}
       role={phase === "failed" ? "alert" : "status"}
       data-composer-sync-status={phase}
     >
@@ -103,25 +107,22 @@ function ThreadSyncLine({ phase }: { readonly phase: ThreadSyncPhase }) {
 
 /**
  * What the thread is doing now, at the end of the timeline: what needs you, background work,
- * the sync status while messages load, then the goal.
+ * then the goal.
  */
 export function ThreadNow({
   attention,
   work,
-  syncPhase,
   goal,
 }: {
   /** Something that needs you elsewhere, such as a subagent's question. */
   readonly attention: ThreadNowItem | null;
   readonly work: ThreadNowItem | null;
-  readonly syncPhase: ThreadSyncPhase | null;
   readonly goal: ThreadNowItem | null;
 }): ReactNode {
   return (
     <>
       {attention ? <ThreadNowLine item={attention} announce /> : null}
       {work ? <ThreadNowLine item={work} /> : null}
-      {syncPhase ? <ThreadSyncLine phase={syncPhase} /> : null}
       {goal ? <ThreadNowLine item={goal} /> : null}
     </>
   );

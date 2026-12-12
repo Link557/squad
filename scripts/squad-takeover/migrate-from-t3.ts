@@ -1,6 +1,5 @@
 #!/usr/bin/env node
 
-import * as NodeChildProcess from "node:child_process";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as HostProcess from "@t3tools/shared/HostProcess";
@@ -98,7 +97,7 @@ const lstat = Effect.fn("SquadTakeover.lstat")(function* (name: string) {
   return yield* fs.lstat(name).pipe(
     Effect.catchIf(
       (error) => error.reason._tag === "NotFound",
-      () => Effect.succeed(undefined),
+      () => Effect.undefined,
     ),
   );
 });
@@ -379,7 +378,7 @@ const parseLsofOpenFiles = (output: string) => {
         try {
           current.dev = BigInt(value);
         } catch {
-          current.dev = undefined;
+          delete current.dev;
         }
       } else if (field === "i") current.ino = value;
       else if (field === "n") current.name = decodeLsofPath(value);
@@ -388,24 +387,33 @@ const parseLsofOpenFiles = (output: string) => {
   return records;
 };
 
-const verifyLiveSqliteOpenFd = (
+// SQLite's dot commands and the sandbox profile both take quoted paths.
+const quotePath = Schema.encodeSync(Schema.fromJsonString(Schema.String));
+
+const backupError = (source: string, stderr: string) => {
+  const retryable = /busy|locked/i.test(stderr);
+  const reason = retryable
+    ? "SQLite lock conflict"
+    : /readonly|permission|denied|disk i\/o|unable to open database/i.test(stderr)
+      ? "SQLite read-only, permissions or I/O error (a WAL source may need its existing SHM)"
+      : "SQLite or sandbox error";
+  return new MigrationError({
+    message: `${reason} while backing up ${source}.`,
+    retryable,
+  });
+};
+
+const verifyLiveSqliteOpenFd = Effect.fn("SquadTakeover.verifyLiveSqliteOpenFd")(function* (
   pid: number,
   source: string,
   resolvedSource: string,
   expectedIdentity: string,
-): MigrationError | undefined => {
-  const lsof = NodeChildProcess.spawnSync(
-    "/usr/sbin/lsof",
-    ["-n", "-P", "-a", "-p", String(pid), "-F", "ftDin"],
-    {
-      encoding: "utf8",
-      env: { PATH: "/usr/bin:/bin", LC_ALL: "C" },
-    },
-  );
-  if (lsof.status !== 0) {
-    return stop(`Could not verify the open SQLite source identity at ${source}.`);
+) {
+  const lsof = yield* run("/usr/sbin/lsof", ["-n", "-P", "-a", "-p", String(pid), "-F", "ftDin"]);
+  if (lsof.exit !== 0) {
+    return yield* stop(`Could not verify the open SQLite source identity at ${source}.`);
   }
-  const regularFds = parseLsofOpenFiles(lsof.stdout).filter(
+  const regularFds = parseLsofOpenFiles(lsof.out).filter(
     (record) => /^\d+$/.test(record.fd) && record.type === "REG",
   );
   const mainFds = regularFds.filter((record) => record.name === resolvedSource);
@@ -418,107 +426,62 @@ const verifyLiveSqliteOpenFd = (
         `${record.dev}:${record.ino}` === expectedIdentity,
     );
   if (!matchesMain) {
-    return stop(`SQLite source changed after inventory at ${source}.`);
+    return yield* stop(`SQLite source changed after inventory at ${source}.`);
   }
-  return undefined;
-};
+});
 
-const runVerifiedOnlineSqliteBackup = (input: {
-  readonly sandboxArgs: ReadonlyArray<string>;
-  readonly source: string;
-  readonly resolvedSource: string;
-  readonly expectedIdentity: string;
-  readonly destination: string;
-}) =>
-  Effect.callback<void, MigrationError>((resume) => {
+const runVerifiedOnlineSqliteBackup = Effect.fn("SquadTakeover.runVerifiedOnlineSqliteBackup")(
+  function* (input: {
+    readonly sandboxArgs: ReadonlyArray<string>;
+    readonly source: string;
+    readonly resolvedSource: string;
+    readonly expectedIdentity: string;
+    readonly destination: string;
+  }) {
     const marker = "__SQUAD_SQLITE_OPENED__";
-    const child = NodeChildProcess.spawn(
-      "/usr/bin/sandbox-exec",
-      [...input.sandboxArgs, "-readonly", input.source],
-      {
-        env: { PATH: "/usr/bin:/bin", LC_ALL: "C" },
-        stdio: ["pipe", "pipe", "pipe"],
-      },
+    const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+    const child = yield* spawner.spawn(
+      ChildProcess.make(
+        "/usr/bin/sandbox-exec",
+        [...input.sandboxArgs, "-readonly", input.source],
+        {
+          env: { PATH: "/usr/bin:/bin", LC_ALL: "C" },
+          extendEnv: false,
+          stdin: { stream: "pipe", endOnDone: false },
+        },
+      ),
     );
-    let stdout = "";
-    let stderr = "";
+    const write = (command: string) =>
+      Stream.run(Stream.encodeText(Stream.make(command)), child.stdin);
+    // Keep the same SQLite process alive while checking the file it actually opened.
+    yield* write(`.timeout 2500\nPRAGMA schema_version;\n.print ${marker}\n`);
     let verified = false;
-    let settled = false;
-    const finish = (effect: Effect.Effect<void, MigrationError>) => {
-      if (settled) return;
-      settled = true;
-      resume(effect);
-    };
-    const killChild = () => {
-      try {
-        child.kill("SIGKILL");
-      } catch {
-        // Ignore if already exited.
-      }
-    };
-    child.stdout.on("data", (chunk: Buffer) => {
-      stdout += chunk.toString("utf8");
-      if (verified || !stdout.split("\n").includes(marker)) return;
-      const pid = child.pid;
-      if (pid === undefined) {
-        killChild();
-        finish(
-          Effect.fail(stop(`Could not verify the open SQLite source identity at ${input.source}.`)),
-        );
-        return;
-      }
-      const mismatch = verifyLiveSqliteOpenFd(
-        pid,
-        input.source,
-        input.resolvedSource,
-        input.expectedIdentity,
-      );
-      if (mismatch) {
-        killChild();
-        finish(Effect.fail(mismatch));
-        return;
-      }
-      verified = true;
-      child.stdin.write(`.backup ${JSON.stringify(input.destination)}\n.quit\n`);
-      child.stdin.end();
+    const backup = child.stdout.pipe(
+      Stream.decodeText(),
+      Stream.splitLines,
+      Stream.runForEach((line) =>
+        Effect.gen(function* () {
+          if (verified || line !== marker) return;
+          yield* verifyLiveSqliteOpenFd(
+            child.pid,
+            input.source,
+            input.resolvedSource,
+            input.expectedIdentity,
+          );
+          verified = true;
+          yield* write(`.backup ${quotePath(input.destination)}\n.quit\n`);
+        }),
+      ),
+    );
+    const [stderr, exit] = yield* Effect.all([collect(child.stderr), child.exitCode, backup], {
+      concurrency: "unbounded",
     });
-    child.stderr.on("data", (chunk: Buffer) => {
-      stderr += chunk.toString("utf8");
-    });
-    child.on("error", () => {
-      finish(
-        Effect.fail(
-          new MigrationError({
-            message: `SQLite or sandbox error while backing up ${input.source}.`,
-            retryable: false,
-          }),
-        ),
-      );
-    });
-    child.on("close", (code) => {
-      if (settled) return;
-      if (verified && code === 0 && !stderr.trim()) {
-        finish(Effect.void);
-        return;
-      }
-      const retryable = /busy|locked/i.test(stderr);
-      const reason = retryable
-        ? "SQLite lock conflict"
-        : /readonly|permission|denied|disk i\/o|unable to open database/i.test(stderr)
-          ? "SQLite read-only, permissions or I/O error (a WAL source may need its existing SHM)"
-          : "SQLite or sandbox error";
-      finish(
-        Effect.fail(
-          new MigrationError({
-            message: `${reason} while backing up ${input.source}.`,
-            retryable,
-          }),
-        ),
-      );
-    });
-    child.stdin.write(`.timeout 2500\nPRAGMA schema_version;\n.print ${marker}\n`);
-    return Effect.sync(killChild);
-  });
+    if (!verified || exit !== 0 || stderr.trim()) {
+      return yield* backupError(input.source, stderr);
+    }
+  },
+  Effect.scoped,
+);
 
 const sqliteBackup = Effect.fn("SquadTakeover.sqliteBackup")(function* (
   sourceDir: string,
@@ -582,9 +545,7 @@ const sqliteBackup = Effect.fn("SquadTakeover.sqliteBackup")(function* (
   const sandbox = `(version 1)
 (allow default)
 (deny file-write*)
-(allow file-write* (subpath ${JSON.stringify(staging)}))`;
-  // These are paths in SQLite shell syntax and sandbox policy, not SQL literals.
-  const quote = (value: string) => JSON.stringify(value);
+(allow file-write* (subpath ${quotePath(staging)}))`;
   const args = [
     "-f",
     path.join(staging, "sqlite.sb"),
@@ -612,19 +573,10 @@ const sqliteBackup = Effect.fn("SquadTakeover.sqliteBackup")(function* (
       "-cmd",
       ".timeout 2500",
       input,
-      `.backup ${quote(destination)}`,
+      `.backup ${quotePath(destination)}`,
     ]);
     if (result.exit !== 0 || result.err.trim()) {
-      const retryable = /busy|locked/i.test(result.err);
-      const reason = retryable
-        ? "SQLite lock conflict"
-        : /readonly|permission|denied|disk i\/o|unable to open database/i.test(result.err)
-          ? "SQLite read-only, permissions or I/O error (a WAL source may need its existing SHM)"
-          : "SQLite or sandbox error";
-      return yield* new MigrationError({
-        message: `${reason} while backing up ${source}.`,
-        retryable,
-      });
+      return yield* backupError(source, result.err);
     }
   }).pipe(
     Effect.timeout("40 seconds"),

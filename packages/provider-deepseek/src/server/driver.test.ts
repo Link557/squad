@@ -31,13 +31,9 @@ const layer = TestProviderHost.layer({
     ),
 }).pipe(
   Layer.provideMerge(
-    Layer.mergeAll(
-      NodeServices.layer,
-      NodeCrypto.layer,
-      IdAllocator.layer,
-      McpProviderSessions.layer,
-    ),
+    Layer.mergeAll(NodeServices.layer, IdAllocator.layer, McpProviderSessions.layer),
   ),
+  Layer.provideMerge(NodeCrypto.layer),
 );
 
 const refreshSnapshot = Effect.fn("DeepSeekDriverTest.refreshSnapshot")(function* (input: {
@@ -254,7 +250,9 @@ it.live(
             },
           ],
         });
-      const recoveredSnapshot = yield* instance.snapshot.refresh;
+      expect(instance.usageRefreshPolicy).toBe("turn-committed");
+      yield* instance.snapshot.refreshUsage!();
+      const recoveredSnapshot = yield* instance.snapshot.getSnapshot;
       expect(recoveredSnapshot.status).toBe("ready");
       expect(recoveredSnapshot.auth).toEqual({
         status: "authenticated",

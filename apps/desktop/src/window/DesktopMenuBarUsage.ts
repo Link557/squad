@@ -273,7 +273,7 @@ export const make = Effect.gen(function* () {
     if (!tray || tray.isDestroyed()) return;
     const menu = Electron.Menu.buildFromTemplate([
       {
-        label: m(msg("Open {appName}"), { appName: environment.displayName }),
+        label: m(msg`Open ${{ appName: environment.displayName }}`),
         click: () => runFork(revealMainFromTray),
       },
       {
@@ -282,7 +282,7 @@ export const make = Effect.gen(function* () {
       },
       { type: "separator" },
       {
-        label: m(msg("Quit {appName}"), { appName: environment.displayName }),
+        label: m(msg`Quit ${{ appName: environment.displayName }}`),
         click: () => runFork(electronApp.quit),
       },
     ]);

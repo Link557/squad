@@ -1,8 +1,10 @@
 /* oxlint-disable t3code/no-untranslated-copy -- Squad Chinese Skills & Plugins page */
+import { useGT } from "gt-react";
 import { useState } from "react";
 import { useAtomValue } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
 import { scopeProjectRef } from "@t3tools/client-runtime/environment";
+import { resolveProviderInstanceDisplayName } from "@t3tools/client-runtime/state/provider-instance-display";
 import { resolveProviderSkillsForCwd } from "@t3tools/client-runtime/providerSkills";
 import {
   isAtomCommandInterrupted,
@@ -12,7 +14,6 @@ import type {
   DeskSkillsLocationsResult,
   EnvironmentId,
   ProviderInstanceId,
-  ServerProvider,
   ServerProviderSkill,
 } from "@t3tools/contracts";
 import { createModelSelection } from "@t3tools/shared/model";
@@ -75,26 +76,13 @@ const agentLocationsBatchAtom = Atom.family((key: string) =>
   }).pipe(Atom.withLabel("desk-skills-locations-batch")),
 );
 
-function providerDisplayName(provider: ServerProvider): string {
-  const custom = provider.displayName?.trim();
-  if (custom) return custom;
-  switch (provider.driver) {
-    case "claudeAgent":
-      return "Claude";
-    case "codex":
-      return "Codex";
-    case "antigravity":
-      return "Antigravity";
-    default:
-      return provider.driver;
-  }
-}
-
 export function SkillsPage(props: {
   readonly search: {
     readonly agent?: string;
   };
 }) {
+  const gt = useGT();
+  const title = gt`Skills & plugins`;
   const navigate = useNavigate();
   const primaryEnvironmentId = usePrimaryEnvironmentId();
   const { openScratchProject } = useScratchProject();
@@ -188,7 +176,7 @@ export function SkillsPage(props: {
     const skills = resolveProviderSkillsForCwd(provider, undefined);
     return {
       provider,
-      displayName: providerDisplayName(provider),
+      displayName: resolveProviderInstanceDisplayName(provider),
       skillCount: countVisibleDeskSkills(skills, true),
     };
   });
@@ -203,9 +191,9 @@ export function SkillsPage(props: {
     query: searchQuery,
   });
 
-  const createAgentOptions = supportedProviders.map((provider) => ({
+  const createAgentOptions = agentTabs.map(({ provider, displayName }) => ({
     instanceId: provider.instanceId,
-    displayName: providerDisplayName(provider),
+    displayName,
     locations: locationsByInstanceId.get(provider.instanceId) ?? null,
   }));
 
@@ -285,9 +273,9 @@ export function SkillsPage(props: {
     <SidebarInset className="h-dvh min-h-0 overflow-hidden overscroll-y-none">
       <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden bg-background">
         <WorkspacePageHeader electron={isElectron} className="border-b bg-background">
-          <WorkspaceBreadcrumb ariaLabel="技能与插件导航">
+          <WorkspaceBreadcrumb ariaLabel={title}>
             <WorkspaceBreadcrumbItem current>
-              <h1 className="truncate">技能与插件</h1>
+              <h1 className="truncate">{title}</h1>
             </WorkspaceBreadcrumbItem>
           </WorkspaceBreadcrumb>
           <div className="min-w-0 flex-1" />
@@ -326,10 +314,10 @@ export function SkillsPage(props: {
             {supportedProviders.length === 0 ? (
               <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
                 {locationsPending
-                  ? "正在检查当前环境中的 Agent 是否支持技能。"
+                  ? "正在检查可用的 Agent…"
                   : locationsFailed
-                    ? "暂时无法读取当前环境的技能支持情况。"
-                    : "当前环境没有已安装、已启用且支持技能的 Agent。"}
+                    ? "无法读取技能目录，请刷新。"
+                    : "请先安装并启用支持技能的 Agent。"}
               </div>
             ) : (
               <>
@@ -389,8 +377,8 @@ export function SkillsPage(props: {
                   ) : filteredSkills.length === 0 ? (
                     <div className="rounded-lg border bg-card p-6 text-sm text-muted-foreground">
                       {searchQuery.trim().length > 0 || effectiveCategory !== "all"
-                        ? "没有匹配的技能，试试清空搜索词或切换来源筛选。"
-                        : "这个 Agent 还没有技能。点右上角“新建技能”创建第一个。"}
+                        ? "没有匹配的技能。"
+                        : "暂无技能。"}
                     </div>
                   ) : (
                     <div className="divide-y divide-border overflow-hidden rounded-lg border bg-card">

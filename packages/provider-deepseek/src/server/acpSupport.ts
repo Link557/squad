@@ -164,8 +164,9 @@ export const listDeepSeekSessions = Effect.fn("DeepSeek.listSessions")(
   Effect.scoped,
   Effect.timeout("30 seconds"),
   Effect.mapError(
-    () =>
+    (cause) =>
       new AcpRegistryOperationError({
+        cause,
         reason: "probe_failed",
         message: "Could not list DeepSeek Harness sessions.",
       }),

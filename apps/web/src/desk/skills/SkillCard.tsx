@@ -51,14 +51,18 @@ export function SkillCard(props: {
     <article className="flex flex-col gap-2 px-4 py-2.5 transition-colors hover:bg-accent/40 sm:flex-row sm:items-center sm:justify-between sm:gap-4">
       <div className="min-w-0 flex-1 space-y-0.5">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
-          <h3 className="truncate text-sm font-medium text-foreground">{title}</h3>
-          <span className="truncate font-mono text-xs text-muted-foreground">${skill.name}</span>
+          <h3 className="truncate text-sm font-medium text-foreground">
+            {title === skill.name ? `$${skill.name}` : title}
+          </h3>
+          {title !== skill.name ? (
+            <span className="truncate font-mono text-sm text-muted-foreground">${skill.name}</span>
+          ) : null}
           <Badge variant="secondary">{deskSkillBadgeLabel(badgeKind)}</Badge>
           {!skill.enabled ? <Badge variant="outline">已停用</Badge> : null}
         </div>
-        <p className="truncate text-sm text-muted-foreground">
-          {description || "这个技能没有写描述。"}
-        </p>
+        {description && description !== title ? (
+          <p className="truncate text-sm text-muted-foreground">{description}</p>
+        ) : null}
       </div>
 
       <div className="flex shrink-0 flex-wrap items-center gap-1">

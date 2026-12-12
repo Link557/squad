@@ -1,24 +1,8 @@
+import { brandSquadCopy, SQUAD_APP_NAME as name } from "@t3tools/shared/squadBrand";
 import * as Effect from "effect/Effect";
 import * as Layer from "effect/Layer";
 
 import * as DesktopCliCommand from "../app/DesktopCliCommand.ts";
-
-const name = "Squad";
-const PRESERVED_TOKEN_PATTERN = /(https?:\/\/\S+|t3code:\/\/\S+|@t3tools\/\S+)/gi;
-
-function brandDesktopCopy(text: string): string {
-  if (!/t3\s*code/i.test(text)) return text;
-  return text
-    .split(PRESERVED_TOKEN_PATTERN)
-    .map((segment, index) => {
-      if (index % 2 === 1) return segment;
-      return segment
-        .replace(/T3\s+Code\s*\((?:Beta|Nightly|Dev)\)/gi, name)
-        .replace(/T3\s+Code/gi, name)
-        .replace(/T3Code/gi, name);
-    })
-    .join("");
-}
 
 export const squadDesktopProduct = {
   name,
@@ -32,7 +16,7 @@ export const squadDesktopProduct = {
   disableAutoUpdate: true,
   localServerOnly: true,
   localClientLabel: `${name} Desktop`,
-  brandCopy: brandDesktopCopy,
+  brandCopy: brandSquadCopy,
 } as const;
 
 export type DesktopProduct = typeof squadDesktopProduct;

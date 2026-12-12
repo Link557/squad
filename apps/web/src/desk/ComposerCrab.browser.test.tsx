@@ -6,7 +6,7 @@ import "./theme.css";
 import "./crab.css";
 import { act, fakeTimers, render } from "../../test/render";
 import { ANTIGRAVITY_VOICE } from "./antigravityVoice";
-import { ComposerCrab } from "./ComposerCrab";
+import { ComposerCrab, HomeMascots } from "./ComposerCrab";
 import type { ThreadCrabActivity } from "./crabActivity";
 import { DEEPSEEK_VOICE } from "./deepseekVoice";
 import { PixelMascotBadge } from "./SubagentMascot";
@@ -49,6 +49,123 @@ function boxes() {
   const label = document.querySelector(".composer-crab-label")!.getBoundingClientRect();
   return { sprite, label };
 }
+
+describe("Composer mascot landing", () => {
+  it("gives all four pets independent flights on the empty home after the splash is gone", async () => {
+    using stage = composerStage();
+    stage.form.parentElement!.style.paddingTop = "320px";
+    delete document.documentElement.dataset.reduceMotion;
+    const splash = document.createElement("div");
+    splash.id = "squad-splash";
+    document.body.append(splash);
+    using cleanup = new DisposableStack();
+    cleanup.defer(() => splash.remove());
+    await using screen = await render(<HomeMascots />, { container: stage.form, router: false });
+    const actors = [...screen.container.querySelectorAll<HTMLElement>(".crab-actor")];
+    expect(actors).toHaveLength(4);
+    expect(actors.every((actor) => getComputedStyle(actor).visibility === "hidden")).toBe(true);
+    await act(() => splash.remove());
+    const durations = actors.map((actor) => {
+      const travel = actor
+        .getAnimations()
+        .find((animation) => animation.id === "squad-mascot-travel");
+      expect(travel).toBeDefined();
+      return travel!.effect!.getComputedTiming().duration;
+    });
+    expect(new Set(durations).size).toBe(4);
+    expect(actors.every((actor) => getComputedStyle(actor).visibility === "visible")).toBe(true);
+  });
+
+  it.each(["claude", "codex", "antigravity", "deepseek"] as const)(
+    "%s arrives once on a blank home, lands on the composer and can be lifted again",
+    async (mascot) => {
+      using stage = composerStage("0.5");
+      const { form } = stage;
+      form.parentElement!.style.paddingTop = "320px";
+      delete document.documentElement.dataset.reduceMotion;
+      const view = (hasDraft: boolean) => (
+        <ComposerCrab home draggable mascot={mascot} hasDraft={hasDraft} />
+      );
+      await using screen = await render(view(false), { container: form, router: false });
+      const actor = form.querySelector<HTMLElement>(".crab-actor")!;
+      const landing = () =>
+        actor.getAnimations({ subtree: true }).filter((a) => a.id.startsWith("squad-mascot-"));
+      const atRest = () => actor.getBoundingClientRect();
+      const initial = landing();
+      expect(initial.map((a) => a.id)).toEqual(["squad-mascot-travel", "squad-mascot-landing"]);
+      for (const animation of initial) {
+        animation.pause();
+        animation.currentTime = 0;
+      }
+      expect(atRest().bottom).toBeLessThan(form.getBoundingClientRect().top - 100);
+      for (const animation of initial) animation.finish();
+      const resting = atRest();
+      expect(resting.bottom).toBeCloseTo(form.getBoundingClientRect().top);
+      expect(resting.left + resting.width / 2).toBeCloseTo(
+        form.getBoundingClientRect().left + form.clientWidth / 2,
+      );
+      await screen.rerender(view(true));
+      await screen.rerender(view(false));
+      expect(landing()).toHaveLength(0);
+      await act(() => {
+        pointer(actor, "pointerdown", resting.x, resting.y);
+        pointer(actor, "pointermove", resting.x + 40, resting.y - 120);
+        pointer(actor, "pointerup", resting.x + 40, resting.y - 120);
+      });
+      const drop = landing();
+      expect(drop).toHaveLength(2);
+      for (const animation of drop) animation.finish();
+      expect(atRest().left).toBeCloseTo(resting.left + 40);
+      expect(atRest().bottom).toBeCloseTo(resting.bottom);
+    },
+  );
+
+  it("respects reduced motion and restores the saved position after interrupted drags", async () => {
+    using stage = composerStage("0.25");
+    const { form } = stage;
+    form.parentElement!.style.paddingTop = "320px";
+    await using _screen = await render(
+      <ComposerCrab home draggable mascot="codex" hasDraft={false} />,
+      { container: form, router: false },
+    );
+    const actor = form.querySelector<HTMLElement>(".crab-actor")!;
+    const home = actor.getBoundingClientRect();
+    for (const end of ["pointercancel", "lostpointercapture"]) {
+      await act(() => {
+        pointer(actor, "pointerdown", home.x, home.y);
+        pointer(actor, "pointermove", home.x + 350, home.y - 60);
+        pointer(actor, end, home.x + 350, home.y - 60);
+      });
+      expect(actor.getAnimations({ subtree: true })).toHaveLength(0);
+      expect(actor.getBoundingClientRect().left).toBeCloseTo(home.left);
+      expect(actor.getBoundingClientRect().top).toBeCloseTo(home.top);
+      expect(window.localStorage.getItem(OFFSET_STORAGE_KEY)).toBe("0.25");
+    }
+  });
+
+  it("cancels an arrival if typing starts or the selected pet changes mid-flight", async () => {
+    using stage = composerStage();
+    const { form } = stage;
+    form.parentElement!.style.paddingTop = "320px";
+    delete document.documentElement.dataset.reduceMotion;
+    const view = (mascot: "claude" | "deepseek", hasDraft: boolean, key: string) => (
+      <ComposerCrab key={key} mascot={mascot} home draggable hasDraft={hasDraft} />
+    );
+    await using screen = await render(view("claude", false, "one"), {
+      container: form,
+      router: false,
+    });
+    const flight = () =>
+      form.getAnimations({ subtree: true }).find((a) => a.id === "squad-mascot-travel");
+    expect(flight()).toBeDefined();
+    await screen.rerender(view("claude", true, "one"));
+    expect(flight()).toBeUndefined();
+    await screen.rerender(view("claude", false, "two"));
+    expect(flight()).toBeDefined();
+    await screen.rerender(view("deepseek", false, "two"));
+    expect(flight()).toBeUndefined();
+  });
+});
 
 describe("ComposerCrab speech", () => {
   it("lights the idle Codex bulb for a new suggestion and silences a different selected agent", async () => {

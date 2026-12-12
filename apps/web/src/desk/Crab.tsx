@@ -1,3 +1,4 @@
+/* oxlint-disable shadcn/no-unknown-classes, shadcn/no-raw-colors -- SVG sprite artwork uses a fixed pixel palette and animated parts defined in crab.css. */
 import type { CrabGesture } from "./crabGestures";
 import type { CrabPose } from "./crabActivity";
 type AgentAccessory = "glasses" | "hat" | "mohawk";
@@ -109,8 +110,8 @@ function Eyes({ gesture }: { gesture?: CrabGesture | undefined }) {
       ];
   return (
     <g key={gesture} className={gesture ? "crab-gaze" : "crab-eyes"} fill="#2b2a27">
-      {eyes.map(([x, y, width, height], i) => (
-        <rect key={i} x={x} y={y} width={width} height={height} />
+      {eyes.map(([x, y, width, height]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={width} height={height} />
       ))}
     </g>
   );
@@ -153,8 +154,8 @@ function Face({ face }: { face: CrabFace }) {
     );
   return (
     <g fill="#2b2a27">
-      {FACES[face].map(([x, y, width, height], i) => (
-        <rect key={i} x={x} y={y} width={width} height={height} />
+      {FACES[face].map(([x, y, width, height]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={width} height={height} />
       ))}
     </g>
   );

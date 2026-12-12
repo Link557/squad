@@ -209,8 +209,8 @@ h2:has(> [data-slot="workspace-breadcrumb-text"]) {
   padding-inline: 0.5rem;
   border-radius: var(--radius);
   color: var(--contrast-sidebar-foreground);
-  font-size: var(--desk-ui-size);
-  line-height: var(--desk-ui-leading);
+  font-size: var(--desk-body-size);
+  line-height: var(--desk-body-leading);
   touch-action: none;
   user-select: none;
   -webkit-user-drag: none;
@@ -272,4 +272,26 @@ h2:has(> [data-slot="workspace-breadcrumb-text"]) {
   background: var(--popover);
   box-shadow: 0 6px 18px color-mix(in srgb, var(--desk-text) 18%, transparent);
   pointer-events: none;
+}
+
+/* A short draft shares its height with notices. Keep all controls reachable at high zoom. */
+@media (max-height: 42rem) {
+  [data-draft-hero] > .chat-banner-lane:not(:empty) {
+    position: static;
+    flex-shrink: 0;
+    margin-bottom: 0.75rem;
+  }
+
+  [data-draft-hero] > [data-chat-composer-overlay] {
+    position: relative;
+    height: 100%;
+    min-height: 0;
+    overflow-y: auto;
+    pointer-events: auto;
+    justify-content: safe center;
+  }
+
+  [data-draft-hero] > [data-chat-composer-overlay]::before {
+    content: none;
+  }
 }

@@ -1,12 +1,22 @@
 /* oxlint-disable shadcn/no-unknown-classes -- custom animation classes defined in ./crab.css */
 import { useEffect, useLayoutEffect, useState, type CSSProperties, type RefObject } from "react";
-import { mascotDefinition, type ComposerMascot } from "./agents/registry";
+import { AGENT_DEFINITIONS, mascotDefinition, type ComposerMascot } from "./agents/registry";
 import { useCrabDrag } from "./useCrabDrag";
 import { crabActivity, type ThreadCrabActivity } from "./crabActivity";
-import { useLocale } from "gt-react";
+import { useLocale, useMessages } from "gt-react";
 import { isMascotWord, mascotWordGesture, mascotWordText, nextMascotWord } from "./mascotVoice";
 
 const MASCOT_SWAP_DURATION_MS = 400;
+
+export function HomeMascots() {
+  return (
+    <div data-home-mascots="" aria-hidden="true" className="mx-auto mb-5 flex w-full max-w-72">
+      {AGENT_DEFINITIONS.map(({ mascotId }) => (
+        <ComposerCrab key={mascotId} mascot={mascotId} home hasDraft={false} />
+      ))}
+    </div>
+  );
+}
 
 /** draggable：吉祥物可以拖起来，松手后掉回输入框上方；说的话跟着它走，在哪边有空就放哪边 */
 export function ComposerCrab({
@@ -16,6 +26,7 @@ export function ComposerCrab({
   rainbow,
   fast,
   draggable = false,
+  home = false,
   activityTextRef,
   suggestionId,
   suggestionMatchesMascot = false,
@@ -26,20 +37,26 @@ export function ComposerCrab({
   thread?: ThreadCrabActivity | undefined;
   hasDraft: boolean;
   draggable?: boolean;
+  home?: boolean;
   activityTextRef?: RefObject<string>;
   suggestionId?: string | undefined;
   suggestionMatchesMascot?: boolean;
 }) {
-  const { face, labelSide, slotRef, bodyRef, handlers } = useCrabDrag(draggable);
   const { state, activity } = thread;
   const language = useLocale().startsWith("zh") ? "zh" : "en";
-  const display = crabActivity(state, activity, language);
+  const display = crabActivity(state, activity, useMessages());
   const {
     Sprite,
+    landing,
     voiceColor,
     keepsFaceDuringSwap,
     usesSuggestionMotion = true,
   } = mascotDefinition(mascot);
+  const { face, labelSide, slotRef, bodyRef, trackRef, handlers } = useCrabDrag({
+    enabled: draggable,
+    landing,
+    enter: home && state === "idle" && !hasDraft,
+  });
   const [shownMascot, setShownMascot] = useState<ComposerMascot>(mascot);
   const [mascotSwap, setMascotSwap] = useState<{
     readonly from: ComposerMascot;
@@ -162,7 +179,7 @@ export function ComposerCrab({
           data-label-side={labelSide}
           {...handlers}
         >
-          <div className="crab-track">
+          <div ref={trackRef} className="crab-track">
             {fast && (runningSteps || display.rotating) && (
               <span
                 key={runningSteps ? "start" : "task"}

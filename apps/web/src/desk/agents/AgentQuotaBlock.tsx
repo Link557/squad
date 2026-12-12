@@ -1,4 +1,5 @@
 /* oxlint-disable shadcn/no-unknown-classes -- Squad quota classes */
+import { useGT } from "gt-react";
 import { remainingPercent } from "@t3tools/shared/usageLimits";
 import { cloneElement, type ReactElement, type ReactNode } from "react";
 
@@ -16,15 +17,18 @@ type QuotaRender = ReactElement<{ readonly title?: string; readonly children?: R
 
 export function BalanceQuotaBlock({
   quota,
+  agentName,
   reading,
   density,
   render,
 }: {
   readonly quota: BalanceQuota;
+  readonly agentName?: string;
   readonly reading: BalanceReading;
   readonly density: UsageDensity;
   readonly render?: QuotaRender;
 }) {
+  const gt = useGT();
   const { color, label, amount, title } = quota.describe(reading, density);
   return (
     <SharedTooltipTrigger
@@ -46,7 +50,14 @@ export function BalanceQuotaBlock({
       }
     >
       <quota.Icon hasBalance={reading.balance !== undefined} color={color} />
-      {label ? <span className="desk-usage-label">{label}</span> : null}
+      {agentName && density === "full" && !amount ? (
+        <span className="desk-usage-label">{agentName}</span>
+      ) : null}
+      {label ? (
+        <span className={amount ? "desk-usage-label" : "desk-usage-remaining"}>
+          {reading.status === "notChecked" ? gt({ context: "balance status" })`Not checked` : label}
+        </span>
+      ) : null}
       {amount ? <span className="desk-usage-remaining">{amount}</span> : null}
     </SharedTooltipTrigger>
   );
@@ -61,6 +72,7 @@ export function AgentQuotaBlock({
   readonly density: UsageDensity;
   readonly render?: QuotaRender;
 }) {
+  const gt = useGT();
   const { agent, provider } = row;
   const { quota } = agent;
   if (quota.kind === "balance") {
@@ -72,7 +84,15 @@ export function AgentQuotaBlock({
           color={quota.describe(reading, density).color}
         />
       );
-    return <BalanceQuotaBlock quota={quota} reading={reading} density={density} render={render} />;
+    return (
+      <BalanceQuotaBlock
+        quota={quota}
+        agentName={agent.label}
+        reading={reading}
+        density={density}
+        render={render}
+      />
+    );
   }
   const limits = provider.usageLimits;
   const { five, week } = pickUsageWindows(limits?.windows);
@@ -83,16 +103,16 @@ export function AgentQuotaBlock({
 
   const available = five !== undefined || week !== undefined;
   const failed = limits?.unavailable?.reason === "probeFailed";
-  const label =
-    (!available && !failed ? quota.unreportedLabel : undefined) ??
-    quota.label({ failed, available, fiveHour: fiveLeft, weekly: weekLeft });
+  const name = agent.quotaName ?? agent.label;
+  const label = available
+    ? quota.label({ failed, available, fiveHour: fiveLeft, weekly: weekLeft })
+    : name;
   const summary = available
     ? formatUsageWindows(fiveLeft, weekLeft)
     : failed
-      ? "暂不可用"
-      : quota.unreported;
+      ? gt`Unavailable`
+      : gt`Not reported`;
   const tightest = tightestUsage(fiveLeft, weekLeft);
-  const name = agent.quotaName ?? agent.label;
   const title = [
     failed ? `${name} 刷新失败` : `${name} 剩余额度`,
     ...[five, week].flatMap((window) =>

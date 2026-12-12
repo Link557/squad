@@ -1,6 +1,22 @@
-/* Reserve one sprite height outside the existing composer glass. */
+[data-home-mascots],
 [data-slot="composer-shell"]:has([data-composer-crab]) {
   --desk-crab-height: 51px;
+}
+
+[data-home-mascots] .composer-crab {
+  position: relative;
+  inset: auto;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  justify-content: center;
+}
+[data-home-mascots] .crab-slot {
+  flex: none;
+}
+
+/* Reserve one sprite height outside the existing composer glass. */
+[data-slot="composer-shell"]:has([data-composer-crab]) {
   margin-block-start: var(--desk-crab-height);
 }
 
@@ -16,6 +32,14 @@
   height: var(--desk-crab-height);
   pointer-events: none;
   color: var(--desk-placeholder);
+}
+/* Streaming rows slide behind the composer while it follows the end of a turn. */
+[data-chat-composer-form] .composer-crab::before {
+  content: "";
+  position: absolute;
+  inset: -1rem -1rem 0;
+  z-index: -1;
+  background: linear-gradient(to bottom, transparent, var(--background) 1rem);
 }
 .crab {
   flex: 0 0 78px;
@@ -695,7 +719,11 @@ html[data-reduce-motion="true"] .gemini-star * {
 }
 .crab-track {
   position: relative;
+  transform-origin: 50% 100%;
   flex: none;
+}
+.composer-crab[data-mascot="antigravity"] .crab-track {
+  transform-origin: center;
 }
 .crab-speed {
   position: absolute;
@@ -956,6 +984,14 @@ html[data-reduce-motion="true"] .gemini-star * {
   100% {
     transform: translateY(0) scaleY(1);
   }
+}
+:root[data-reduce-motion="true"] .composer-crab *,
+:root[data-reduce-motion="true"] .composer-crab *::before,
+:root[data-reduce-motion="true"] .composer-crab *::after {
+  animation: none !important;
+}
+:root[data-reduce-motion="true"] .mascot-peek-out {
+  display: none;
 }
 @media (prefers-reduced-motion: reduce) {
   .mascot-peek-out,

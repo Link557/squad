@@ -25,8 +25,7 @@ export function UsageVisibilitySettings() {
   return (
     <SettingsRow
       title="侧栏额度"
-      bodyText
-      description="在侧栏左下角显示各个 Agent 的剩余额度。打开后，可以在下面逐个选择要显示哪些 Agent。"
+      description="选择要在侧栏显示额度的 Agent。"
       control={
         <Switch
           checked={visibility.enabled}
@@ -45,9 +44,7 @@ export function UsageVisibilitySettings() {
               读取中…
             </p>
           ) : rows.length === 0 ? (
-            <p className="py-2 text-sm text-muted-foreground">
-              还没有接入任何 Agent。接入以后会出现在这里，默认显示。
-            </p>
+            <p className="py-2 text-sm text-muted-foreground">接入 Agent 后即可选择。</p>
           ) : (
             rows.map(({ agent }) => {
               const shown = isUsageAgentShown(visibility, agent.driver);

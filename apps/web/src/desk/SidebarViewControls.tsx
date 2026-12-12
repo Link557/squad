@@ -1,54 +1,22 @@
-import {
-  pickableProjectGroups,
-  type ProjectGroupingSettings,
-} from "@t3tools/client-runtime/state/project-grouping";
 import { useGT, useLocale } from "gt-react";
 import { CheckIcon, ListFilterIcon } from "lucide-react";
 import { useState } from "react";
 
 import { SidebarHeaderIconButton } from "../components/sidebar/SidebarThreadHeader";
-import { resolveSidebarRouteReveal } from "../components/sidebar/routeReveal";
 import { ComboboxTrigger } from "../components/ui/combobox";
 import { cn } from "../lib/utils";
-import {
-  resolveSidebarProjectScopeKeys,
-  type SidebarProjectSnapshot,
-} from "../sidebarProjectGrouping";
 
-export function useDeskProjectScope<T extends { readonly value: string }>(input: {
-  readonly groups: readonly SidebarProjectSnapshot[];
-  readonly persistedKeys: readonly string[];
-  readonly groupingSettings: ProjectGroupingSettings;
-  readonly canClearMissingScope: boolean;
-  readonly route: Omit<Parameters<typeof resolveSidebarRouteReveal>[0], "scopedProjectKeys">;
-  readonly items: readonly T[];
+export function useRetainedProjectFilter({
+  routeKey,
+  projectScopeKey,
+  widensScope,
+  onChange,
+}: {
+  readonly routeKey: string | null;
+  readonly projectScopeKey: string | null;
+  readonly widensScope: boolean;
   readonly onChange: (keys: readonly string[]) => void;
 }) {
-  const scopeGroups = pickableProjectGroups(input.groups);
-  const archivedKeys = new Set(
-    input.groups.filter((group) => group.archived).map((group) => group.projectKey),
-  );
-  // Missing or archived projects read as All, while their saved scope can return with the project.
-  const projectScopeKeys = resolveSidebarProjectScopeKeys({
-    groups: input.groups,
-    keys: input.persistedKeys,
-    settings: input.groupingSettings,
-    canClearMissingScope: input.canClearMissingScope,
-  }).filter((key) => !archivedKeys.has(key));
-  const projectScopeKey = projectScopeKeys.length > 0 ? projectScopeKeys.join("\n") : null;
-  const selectedGroups = scopeGroups.filter((group) => projectScopeKeys.includes(group.projectKey));
-  const selectedNames = selectedGroups.map((group) => group.displayName);
-  const projectRefs = selectedGroups.flatMap((group) => group.memberProjectRefs);
-  const chosenScopeProjectKeys =
-    selectedGroups.length === 0
-      ? null
-      : new Set(projectRefs.map((ref) => `${ref.environmentId}:${ref.projectId}`));
-
-  const { widensScope } = resolveSidebarRouteReveal({
-    ...input.route,
-    scopedProjectKeys: chosenScopeProjectKeys,
-  });
-  const routeKey = input.route.routeKey;
   const [revealedOutsideScope, setRevealedOutsideScope] = useState<{
     readonly routeKey: string | null;
     readonly projectScopeKey: string | null;
@@ -65,36 +33,12 @@ export function useDeskProjectScope<T extends { readonly value: string }>(input:
   } else if (revealedOutsideScope !== null && !sameReveal) {
     setRevealedOutsideScope(null);
   }
-  const outOfScopeActiveThread = widensScope || sameReveal;
-  const changeScope = (keys: readonly string[]) => {
-    setRevealedOutsideScope(null);
-    input.onChange(keys);
-  };
   return {
-    scopeGroups,
-    projectScopeKeys,
-    projectScopeKey,
-    selectedGroups,
-    selectedNames,
-    outOfScopeActiveThread,
-    scopedProjectGroups: outOfScopeActiveThread ? [] : selectedGroups,
-    scopedProjectKeys: outOfScopeActiveThread ? null : chosenScopeProjectKeys,
-    scopedProjectRefs: outOfScopeActiveThread ? [] : projectRefs,
-    selectedProjectScopeItem:
-      projectScopeKeys.length > 1
-        ? null
-        : (input.items.find((item) => item.value === (projectScopeKeys[0] ?? "all")) ??
-          input.items.find((item) => item.value === "all") ??
-          null),
-    isSelected: (key: string) =>
-      key === "all" ? projectScopeKeys.length === 0 : projectScopeKeys.includes(key),
-    clear: () => changeScope([]),
-    toggle: (key: string) =>
-      changeScope(
-        projectScopeKeys.includes(key)
-          ? projectScopeKeys.filter((candidate) => candidate !== key)
-          : [...projectScopeKeys, key],
-      ),
+    revealWidensScope: widensScope || sameReveal,
+    changeScope: (keys: readonly string[]) => {
+      setRevealedOutsideScope(null);
+      onChange(keys);
+    },
   };
 }
 
@@ -135,8 +79,8 @@ export function SidebarProjectFilterTrigger(props: { readonly selectedNames: rea
         <SidebarHeaderIconButton
           label={
             props.selectedNames.length > 0
-              ? gt("Projects: {projects}", { projects: props.selectedNames.join(", ") })
-              : gt("Filter projects")
+              ? gt`Projects: ${{ projects: props.selectedNames.join(", ") }}`
+              : gt`Filter projects`
           }
           data-sidebar-filter-trigger
         />

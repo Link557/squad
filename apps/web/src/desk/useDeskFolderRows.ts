@@ -1,33 +1,22 @@
 import { scopedThreadKey, scopeThreadRef } from "@t3tools/client-runtime/environment";
 import type { EnvironmentThreadShell } from "@t3tools/client-runtime/state/models";
-import {
-  sortInboxThreadsByReturn,
-  sortWorkingThreadsBySend,
-} from "@t3tools/client-runtime/state/thread-inbox";
 import { sortThreads } from "@t3tools/client-runtime/state/thread-sort";
 import { useState } from "react";
 
 import {
   groupSidebarThreadsByProject,
   sidebarFolderExpansionKeys,
-  sortThreadsForSidebar,
 } from "../components/Sidebar.logic";
 import { useClientSettings } from "../hooks/useSettings";
 import type { SidebarProjectSnapshot } from "../sidebarProjectGrouping";
 import { resolveProjectExpanded, useUiStateStore } from "../uiStateStore";
 import { deskThreadStaysVisible, resolveDeskFolderRows } from "./sidebarFolderRows";
 
-export function useDeskActiveThreadOrder(grouped: boolean, workingShelfEnabled: boolean) {
+export function useDeskActiveThreadOrder() {
   const order = useClientSettings((settings) => settings.sidebarThreadSortOrder);
-  return (
-    threads: readonly EnvironmentThreadShell[],
-    returnedAt: Parameters<typeof sortInboxThreadsByReturn>[1],
-  ) => {
-    if (order === "created_at") return sortThreads(threads, order);
-    if (grouped) return sortWorkingThreadsBySend(threads);
-    if (workingShelfEnabled) return sortInboxThreadsByReturn(threads, returnedAt);
-    return sortThreadsForSidebar(threads);
-  };
+  return order === "created_at"
+    ? (threads: readonly EnvironmentThreadShell[]) => sortThreads(threads, order)
+    : undefined;
 }
 
 export function useDeskFolderRows(input: {

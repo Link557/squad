@@ -5,7 +5,6 @@ import * as Effect from "effect/Effect";
 import * as FileSystem from "effect/FileSystem";
 import * as Path from "effect/Path";
 import * as Result from "effect/Result";
-import * as NodeFS from "node:fs";
 import * as NodeSqlite from "node:sqlite";
 
 import { migrateFromT3 } from "./migrate-from-t3.ts";
@@ -310,7 +309,7 @@ it.layer(NodeServices.layer)("Squad takeover migration", (it) => {
         } finally {
           original.close();
         }
-        NodeFS.linkSync(dbPath, originalHardLink);
+        yield* fs.link(dbPath, originalHardLink);
         const resolvedDbPath = yield* fs.realPath(dbPath);
         const swapped = new NodeSqlite.DatabaseSync(replacementDb);
         try {

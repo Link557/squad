@@ -325,7 +325,7 @@ describe("Squad sidebar", () => {
     });
     await screen.rerender(sidebar(reveal));
     await expect.element(row(third.title)).toBeVisible();
-    expect(reveal.pendingKey).toBeNull();
+    await vi.waitFor(() => expect(reveal.pendingKey).toBeNull());
     await screen.rerender(sidebar(reveal));
     const notice = screen.getByText("Current thread is outside the active filter");
     await expect.element(notice).toBeVisible();

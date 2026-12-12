@@ -11,6 +11,7 @@ export const menuBarUsageIpcMethods = {
   getRelayTelemetryEnabled: IpcChannels.GET_RELAY_TELEMETRY_ENABLED_CHANNEL,
   getDatabaseMigrationProgress: IpcChannels.GET_DATABASE_MIGRATION_PROGRESS_CHANNEL,
   getSystemLocale: IpcChannels.GET_SYSTEM_LOCALE_CHANNEL,
+  getPreferredSystemLanguages: IpcChannels.GET_PREFERRED_SYSTEM_LANGUAGES_CHANNEL,
   getLocalEnvironmentBootstraps: IpcChannels.GET_LOCAL_ENVIRONMENT_BOOTSTRAPS_CHANNEL,
   getLocalEnvironmentEnabled: IpcChannels.GET_LOCAL_ENVIRONMENT_ENABLED_CHANNEL,
   getLocalEnvironmentBearerToken: IpcChannels.GET_LOCAL_ENVIRONMENT_BEARER_TOKEN_CHANNEL,

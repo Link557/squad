@@ -1,7 +1,6 @@
-/* oxlint-disable t3code/no-untranslated-copy -- Squad Chinese page header */
 import { useNavigate } from "@tanstack/react-router";
 import type { EnvironmentId, ScheduledTaskId } from "@t3tools/contracts";
-import { T } from "gt-react";
+import { T, useGT } from "gt-react";
 import { PlusIcon } from "lucide-react";
 
 import { ScheduledTasksSettings } from "../../components/settings/ScheduledTasksSettings";
@@ -15,10 +14,12 @@ import { isElectron } from "../../env";
 
 export function ScheduledTasksPage(props: {
   readonly search: SettingsScopeSearch & {
-    readonly environmentId?: EnvironmentId;
+    readonly environmentId?: EnvironmentId | undefined;
     readonly taskId?: ScheduledTaskId | undefined;
   };
 }) {
+  const gt = useGT();
+  const title = gt`Scheduled tasks`;
   const navigate = useNavigate();
 
   return (
@@ -43,27 +44,11 @@ export function ScheduledTasksPage(props: {
               ? { environmentId: props.search.environmentId }
               : {})}
             taskId={props.search.taskId}
-            onCloseLinkedTask={() => {
-              void navigate({
-                to: "/scheduled-tasks",
-                search: () => ({
-                  ...(props.search.environmentId !== undefined
-                    ? { environmentId: props.search.environmentId }
-                    : {}),
-                  ...(props.search.project !== undefined ? { project: props.search.project } : {}),
-                  ...(props.search.machine !== undefined ? { machine: props.search.machine } : {}),
-                  ...(props.search.checkout !== undefined
-                    ? { checkout: props.search.checkout }
-                    : {}),
-                }),
-                replace: true,
-              });
-            }}
             renderHeader={({ disabled, onClick }) => (
               <WorkspacePageHeader electron={isElectron} className="border-b bg-background">
-                <WorkspaceBreadcrumb ariaLabel="定时任务导航">
+                <WorkspaceBreadcrumb ariaLabel={title}>
                   <WorkspaceBreadcrumbItem current>
-                    <h1 className="truncate">定时任务</h1>
+                    <h1 className="truncate">{title}</h1>
                   </WorkspaceBreadcrumbItem>
                 </WorkspaceBreadcrumb>
                 <div className="min-w-0 flex-1" />

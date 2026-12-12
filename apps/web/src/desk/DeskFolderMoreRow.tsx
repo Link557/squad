@@ -19,9 +19,7 @@ export function DeskFolderMoreRow(props: {
         className="flex h-9 w-full cursor-pointer items-center gap-2.5 rounded-md px-2.5 text-left text-sm text-sidebar-muted-foreground hover:bg-sidebar-row-hover hover:text-sidebar-foreground"
       >
         <ChevronDownIcon aria-hidden className="size-4 shrink-0" />
-        {gt("{count, plural, one {Show {count} more} other {Show {count} more}}", {
-          count: props.count,
-        })}
+        {gt`Show ${{ count: props.count }} more`}
       </button>
     </li>
   );

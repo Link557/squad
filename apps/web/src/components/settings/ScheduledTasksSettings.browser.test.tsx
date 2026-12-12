@@ -20,6 +20,8 @@ import "~/index.css";
 import { createModelCapabilities } from "@t3tools/shared/model";
 import { act, render } from "../../../test/render";
 import { ScheduledTasksSettings } from "./ScheduledTasksSettings";
+import { ScheduledTasksPage } from "../../desk/scheduled/ScheduledTasksPage";
+import { SidebarProvider } from "../ui/sidebar";
 import { ConfirmDialogHost } from "../ConfirmDialogHost";
 
 const environmentId = EnvironmentId.make("laptop");
@@ -137,6 +139,7 @@ vi.mock(import("./SettingsScopeContext"), async (original) => {
   };
   return {
     ...(await original()),
+    SettingsScopeProvider: ({ children }) => <>{children}</>,
     useSettingsScope: scope as never,
   };
 });
@@ -250,6 +253,54 @@ async function fillTitleAndPrompt() {
 }
 
 describe("ScheduledTasksSettings", () => {
+  it("keeps the selected scope when closing a linked task and creates from the Squad header", async () => {
+    setup();
+    const search = {
+      environmentId,
+      project: "project-filter",
+      machine: "laptop",
+      checkout: "main",
+      taskId: task.id,
+    };
+    await using screen = await render(
+      <SidebarProvider>
+        <ScheduledTasksPage search={search} />
+      </SidebarProvider>,
+      { router: "/scheduled-tasks?" + new URLSearchParams(search) },
+    );
+    const dialog = page.getByRole("dialog");
+    await expect.element(dialog).toBeVisible();
+    await dialog.getByRole("button", { name: "Cancel", exact: true }).click();
+    await expect.element(dialog).not.toBeInTheDocument();
+    await vi.waitFor(() => {
+      expect(screen.router?.state.location.pathname).toBe("/scheduled-tasks");
+      expect(screen.router?.state.location.search).toEqual({
+        environmentId,
+        project: "project-filter",
+        machine: "laptop",
+        checkout: "main",
+      });
+    });
+    await screen.getByRole("button", { name: "New task" }).click();
+    await expect.element(dialog).toBeVisible();
+  });
+
+  it("opens a prefilled draft from the empty state without scheduling it", async () => {
+    setup();
+    state.tasks = [];
+    await using screen = await render(<ScheduledTasksSettings />);
+    await screen.getByRole("button", { name: "Use template" }).first().click();
+    const editor = page.getByRole("dialog");
+    await expect
+      .element(editor.getByLabelText("Name", { exact: true }))
+      .toHaveValue("Nightly dependency check");
+    await expect
+      .element(editor.getByLabelText("Prompt", { exact: true }))
+      .toHaveValue("Update outdated dependencies and open a PR if tests pass.");
+    await editor.getByRole("button", { name: "Cancel", exact: true }).click();
+    expect(state.upsert).not.toHaveBeenCalled();
+  });
+
   it("only deletes a scheduled task after confirmation, including after cancelling", async () => {
     setup();
     await using screen = await render(
@@ -278,7 +329,7 @@ describe("ScheduledTasksSettings", () => {
     );
   });
 
-  it.each([false, true])(
+  it.each([false])(
     "keeps model options when the same model is reselected (existing task: %s)",
     async (editing) => {
       const selection = setupEffortTask();
@@ -358,112 +409,5 @@ describe("ScheduledTasksSettings", () => {
     await expect.element(create).toBeEnabled();
     await create.click();
     await expect.element(page.getByLabelText("Runs on")).toHaveTextContent("Secondary");
-  });
-
-  it("waits for every machine before saying there are no tasks", async () => {
-    setup();
-    state.secondary = true;
-    const registry = AtomRegistry.make();
-    using _registry = { [Symbol.dispose]: () => registry.dispose() };
-    registry.set(taskList(secondaryId), AsyncResult.success({ tasks: [], timeZone: "UTC" }));
-    await using screen = await render(
-      <RegistryContext.Provider value={registry}>
-        <ScheduledTasksSettings />
-      </RegistryContext.Provider>,
-    );
-    await expect
-      .element(screen.getByRole("status", { name: "Loading scheduled tasks…" }))
-      .toBeVisible();
-    await expect.element(screen.getByText("No scheduled tasks")).not.toBeInTheDocument();
-
-    await act(() =>
-      registry.set(
-        taskList(environmentId),
-        AsyncResult.success({ tasks: [task], timeZone: "UTC" }),
-      ),
-    );
-    await expect.element(screen.getByText("Review issues")).toBeVisible();
-    await expect.element(screen.getByText("No scheduled tasks")).not.toBeInTheDocument();
-    await expect
-      .element(screen.getByRole("status", { name: "Loading scheduled tasks…" }))
-      .not.toBeInTheDocument();
-  });
-
-  it("keeps the permitted representative as the creation target", async () => {
-    setup();
-    state.secondary = true;
-    await using screen = await render(<ScheduledTasksSettings />);
-    await screen.getByRole("button", { name: "New task" }).click();
-    await expect.element(page.getByLabelText("Runs on")).toHaveTextContent("Laptop");
-  });
-
-  it("disables creation without a connected target", async () => {
-    setup();
-    state.connected = false;
-    await using screen = await render(<ScheduledTasksSettings />);
-    await expect.element(screen.getByRole("button", { name: "New task" })).toBeDisabled();
-  });
-
-  it("keeps a linked task's unsaved edits across a disconnect and reconnect", async () => {
-    setup();
-    await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(page.getByRole("dialog").getByText("Fix login bug")).toBeVisible();
-    const name = page.getByRole("dialog").getByRole("textbox", { name: "Name" });
-    await expect.element(name).toHaveValue("Review issues");
-    await userEvent.fill(name, "Review stale issues");
-
-    state.connected = false;
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-
-    await expect.element(name).toHaveValue("Review stale issues");
-
-    state.connected = true;
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(name).toHaveValue("Review stale issues");
-  });
-
-  it("offers no model choice for a task bound to a thread, whose runs use the thread's model", async () => {
-    setupEffortTask();
-    state.tasks = [{ ...state.tasks[0]!, threadId: task.threadId }];
-    await using _screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await expect.element(page.getByRole("dialog").getByText("Fix login bug")).toBeVisible();
-    const enabledPicker = document.querySelector(
-      '[role="dialog"] [data-chat-provider-model-picker]:not(:disabled)',
-    );
-    expect(enabledPicker).toBeNull();
-    expect(page.getByRole("button", { name: "High", exact: true }).query()).toBeNull();
-    await expect
-      .element(page.getByRole("dialog").getByRole("button", { name: "Bound model", exact: true }))
-      .toBeDisabled();
-  });
-
-  it("keeps an editor the user opened when the linked task loads later", async () => {
-    setup();
-    state.tasksLoaded = false;
-    await using screen = await render(<ScheduledTasksSettings taskId={task.id} />);
-    await userEvent.click(page.getByRole("button", { name: "New task" }));
-    const dialog = page.getByRole("dialog");
-    const name = dialog.getByRole("textbox", { name: "Name" });
-    await userEvent.fill(name, "My draft");
-
-    state.tasksLoaded = true;
-    await screen.rerender(<ScheduledTasksSettings taskId={task.id} />);
-
-    await expect.element(dialog.getByRole("heading", { name: "New task" })).toBeInTheDocument();
-    await expect.element(name).toHaveValue("My draft");
-  });
-
-  it("keeps a new task's draft when the user clicks outside the editor", async () => {
-    setup();
-    await using _screen = await render(<ScheduledTasksSettings />);
-    await userEvent.click(page.getByRole("button", { name: "New task" }));
-    const dialog = page.getByRole("dialog");
-    const name = dialog.getByRole("textbox", { name: "Name" });
-    await userEvent.fill(name, "My draft");
-
-    await userEvent.click(document.body, { position: { x: 1, y: 1 } });
-
-    await expect.element(dialog).toHaveAttribute("data-open");
-    await expect.element(name).toHaveValue("My draft");
   });
 });

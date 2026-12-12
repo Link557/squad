@@ -97,13 +97,9 @@ export function PluginsSection(props: {
           插件{plugins.length > 0 ? `（${plugins.length}）` : ""}
         </h2>
         {pluginKind === "codex" ? (
-          <p className="text-sm text-muted-foreground">
-            Codex 插件在 Codex 里安装和开关，这里只显示本机已安装的插件。
-          </p>
+          <p className="text-sm text-muted-foreground">请在 Codex 中安装或管理插件。</p>
         ) : (
-          <p className="text-sm text-muted-foreground">
-            关闭插件后，Claude 将不再加载这个插件提供的技能。
-          </p>
+          <p className="text-sm text-muted-foreground">停用插件也会停用它提供的技能。</p>
         )}
       </div>
 
@@ -116,7 +112,7 @@ export function PluginsSection(props: {
           读取插件失败：{error}
         </p>
       ) : plugins.length === 0 ? (
-        <p className="text-sm text-muted-foreground">本机还没有安装这个 Agent 的插件。</p>
+        <p className="text-sm text-muted-foreground">尚未安装插件。</p>
       ) : (
         <div className="flex flex-col gap-3">
           {plugins.map((plugin) => {
@@ -156,13 +152,11 @@ export function PluginsSection(props: {
                     ) : null}
                   </div>
 
-                  {plugin.description ? (
+                  {plugin.description?.trim() ? (
                     <p className="text-pretty text-sm leading-relaxed text-foreground">
                       {plugin.description}
                     </p>
-                  ) : (
-                    <p className="text-sm text-muted-foreground">这个插件没有写描述。</p>
-                  )}
+                  ) : null}
 
                   {plugin.projectOverride ? (
                     <p className="text-sm text-muted-foreground">

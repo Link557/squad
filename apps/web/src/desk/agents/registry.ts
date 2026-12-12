@@ -1,4 +1,3 @@
-/* oxlint-disable t3code/no-untranslated-copy -- Squad Chinese agent descriptions */
 import {
   ClaudeSettings,
   CodexSettings,
@@ -11,12 +10,17 @@ import {
   type UsageProviderKind,
 } from "@t3tools/contracts";
 import { DEEPSEEK_INSTALL_COMMAND, DeepSeekSettings } from "@t3tools/provider-deepseek/settings";
+import { vendorCliInstallCommand } from "@t3tools/shared/vendorCliInstall";
 import * as Option from "effect/Option";
 import * as Schema from "effect/Schema";
 import type { ComponentType, ReactNode } from "react";
 
 import type { UsageMetric } from "../../components/usage/usageShortcuts";
-import { isBrokenVersion, type welcomeAgentState } from "../../onboarding/welcomePage.logic";
+import {
+  isBrokenVersion,
+  isFirstClassAgentDriver,
+  type welcomeAgentState,
+} from "../../onboarding/welcomePage.logic";
 import { DeepSeekWelcomeRow } from "../DeepSeekWelcomeRow";
 import { QuotaAntigravity } from "../QuotaAntigravity";
 import { QuotaCodex } from "../QuotaCodex";
@@ -28,6 +32,13 @@ import { CRAB_GESTURES, type CrabGesture } from "../crabGestures";
 import { describeDeepSeekBalance, readDeepSeekBalance } from "../deepseekBalance";
 import { DEEPSEEK_VOICE } from "../deepseekVoice";
 import { quotaCodexLabel, quotaFireLabel } from "../quotaFire";
+import {
+  crabLanding,
+  cloudLanding,
+  starLanding,
+  whaleLanding,
+  type MascotLanding,
+} from "../mascotLanding";
 import { SPINNER_VERBS } from "../spinnerVerbs";
 import { SPINNER_VERBS_ZH } from "../spinnerVerbsZh";
 import type { UsageDensity } from "../usageLayout";
@@ -47,8 +58,6 @@ interface WindowQuota {
     readonly weekly: number | null;
   }>;
   readonly label: typeof quotaFireLabel;
-  readonly unreported: string;
-  readonly unreportedLabel?: string;
 }
 
 export type BalanceReading = {
@@ -89,11 +98,6 @@ export interface BalanceQuota {
   }>;
 }
 
-interface TerminalCommands {
-  readonly install: (platform: ExecutionEnvironmentPlatformOs) => string;
-  readonly login: (config: unknown, platform: ExecutionEnvironmentPlatformOs) => string;
-}
-
 export interface WelcomeRowProps {
   readonly environmentId: EnvironmentId;
   readonly provider: ServerProvider;
@@ -116,6 +120,7 @@ export interface AgentDefinition {
   readonly emptyUsageHistory?: string;
   readonly mascot: {
     readonly Sprite: ComponentType<MascotSpriteProps>;
+    readonly landing: MascotLanding;
     readonly voiceColor: string;
     readonly words: readonly string[];
     readonly translations: Readonly<Partial<Record<string, string>>>;
@@ -123,7 +128,8 @@ export interface AgentDefinition {
     readonly keepsFaceDuringSwap?: boolean;
     readonly usesSuggestionMotion?: boolean;
   };
-  readonly terminal?: TerminalCommands;
+  readonly installCommand?: string;
+  readonly loginCommand?: (config: unknown, platform: ExecutionEnvironmentPlatformOs) => string;
   readonly welcome?: {
     readonly Row: ComponentType<WelcomeRowProps>;
     readonly showWhenAvailable: boolean;
@@ -154,22 +160,18 @@ function quoteProviderBinary(
   return fallback;
 }
 
-function terminalCommands(
-  install: TerminalCommands["install"],
+function cliLogin(
   decode: (config: unknown) => Option.Option<{ readonly binaryPath: string }>,
   binary: string,
   loginArgs: string,
-): TerminalCommands {
-  return {
-    install,
-    login: (config, platform) => {
-      const binaryPath = Option.map(decode(config ?? {}), (value) => value.binaryPath);
-      return `${quoteProviderBinary(
-        Option.getOrElse(binaryPath, () => binary),
-        binary,
-        platform,
-      )} ${loginArgs}`;
-    },
+) {
+  return (config: unknown, platform: ExecutionEnvironmentPlatformOs) => {
+    const binaryPath = Option.map(decode(config ?? {}), (value) => value.binaryPath);
+    return `${quoteProviderBinary(
+      Option.getOrElse(binaryPath, () => binary),
+      binary,
+      platform,
+    )} ${loginArgs}`;
   };
 }
 
@@ -186,25 +188,16 @@ export const AGENTS = {
       kind: "window",
       Icon: QuotaCrab,
       label: quotaFireLabel,
-      unreported: "未报告额度",
-      unreportedLabel: "使用情况",
     },
     mascot: {
       Sprite: CrabSprite,
+      landing: crabLanding,
       voiceColor: "var(--desk-claude-accent)",
       words: SPINNER_VERBS,
       translations: SPINNER_VERBS_ZH,
       gestures: CRAB_GESTURES,
     },
-    terminal: terminalCommands(
-      (platform) =>
-        platform === "windows"
-          ? "irm https://claude.ai/install.ps1 | iex"
-          : "curl -fsSL https://claude.ai/install.sh | bash",
-      Schema.decodeUnknownOption(ClaudeSettings),
-      "claude",
-      "auth login",
-    ),
+    loginCommand: cliLogin(Schema.decodeUnknownOption(ClaudeSettings), "claude", "auth login"),
   },
   codex: {
     usageProvider: "codex",
@@ -213,22 +206,15 @@ export const AGENTS = {
     color: "var(--contrast-foreground)",
     menuBarColor: "color-mix(in oklab, var(--foreground) 55%, var(--muted-foreground))",
     MenuBarIcon: CodexMascotIcon,
-    quota: { kind: "window", Icon: QuotaCodex, label: quotaCodexLabel, unreported: "未报告" },
+    quota: { kind: "window", Icon: QuotaCodex, label: quotaCodexLabel },
     mascot: {
       Sprite: CloudSprite,
+      landing: cloudLanding,
       voiceColor: "var(--desk-codex-accent)",
       words: Object.keys(CODEX_VOICE),
       translations: CODEX_VOICE,
     },
-    terminal: terminalCommands(
-      (platform) =>
-        platform === "windows"
-          ? "irm https://chatgpt.com/codex/install.ps1 | iex"
-          : "curl -fsSL https://chatgpt.com/codex/install.sh | sh",
-      Schema.decodeUnknownOption(CodexSettings),
-      "codex",
-      "login",
-    ),
+    loginCommand: cliLogin(Schema.decodeUnknownOption(CodexSettings), "codex", "login"),
   },
   antigravity: {
     usageProvider: "antigravity",
@@ -237,9 +223,10 @@ export const AGENTS = {
     color: "#8c7bd1",
     menuBarColor: "#6d63b8",
     MenuBarIcon: AntigravityMascotIcon,
-    quota: { kind: "window", Icon: QuotaAntigravity, label: quotaCodexLabel, unreported: "未报告" },
+    quota: { kind: "window", Icon: QuotaAntigravity, label: quotaCodexLabel },
     mascot: {
       Sprite: StarSprite,
+      landing: starLanding,
       voiceColor: "var(--desk-antigravity-accent)",
       words: Object.keys(ANTIGRAVITY_VOICE),
       translations: ANTIGRAVITY_VOICE,
@@ -260,18 +247,15 @@ export const AGENTS = {
     emptyUsageHistory: "所选时段内还没有 DeepSeek 的用量记录。",
     mascot: {
       Sprite: WhaleSprite,
+      landing: whaleLanding,
       voiceColor: "var(--desk-deepseek-accent)",
       words: Object.keys(DEEPSEEK_VOICE),
       translations: DEEPSEEK_VOICE,
       keepsFaceDuringSwap: true,
       usesSuggestionMotion: false,
     },
-    terminal: terminalCommands(
-      () => DEEPSEEK_INSTALL_COMMAND,
-      Schema.decodeUnknownOption(DeepSeekSettings),
-      "dsh",
-      "--profile web",
-    ),
+    installCommand: DEEPSEEK_INSTALL_COMMAND,
+    loginCommand: cliLogin(Schema.decodeUnknownOption(DeepSeekSettings), "dsh", "--profile web"),
     welcome: {
       Row: DeepSeekWelcomeRow,
       showWhenAvailable: true,
@@ -312,7 +296,9 @@ export function resolveOnboardingProviderInstallCommand(
   driver: string,
   platform: ExecutionEnvironmentPlatformOs,
 ): string | undefined {
-  return agentForDriver(driver)?.terminal?.install(platform);
+  return isFirstClassAgentDriver(driver)
+    ? vendorCliInstallCommand(driver, platform)
+    : agentForDriver(driver)?.installCommand;
 }
 
 export function resolveOnboardingProviderLoginCommand(
@@ -320,7 +306,7 @@ export function resolveOnboardingProviderLoginCommand(
   settings: ServerSettings,
   platform: ExecutionEnvironmentPlatformOs,
 ): string | undefined {
-  return agentForDriver(provider.driver)?.terminal?.login(
+  return agentForDriver(provider.driver)?.loginCommand?.(
     settings.providerInstances[provider.instanceId]?.config,
     platform,
   );

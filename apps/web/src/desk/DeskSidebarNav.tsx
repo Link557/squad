@@ -1,4 +1,4 @@
-/* oxlint-disable t3code/no-untranslated-copy -- Squad Chinese navigation labels */
+import { useGT } from "gt-react";
 import { useLocation, useNavigate } from "@tanstack/react-router";
 import { CalendarClockIcon, PuzzleIcon } from "lucide-react";
 
@@ -12,6 +12,7 @@ import {
 import { useEnabledScheduledTaskCount } from "./useEnabledScheduledTaskCount";
 
 export function DeskSidebarNav() {
+  const gt = useGT();
   const pathname = useLocation({ select: (location) => location.pathname });
   const navigate = useNavigate();
   const { isMobile, setOpenMobile } = useSidebar();
@@ -31,7 +32,7 @@ export function DeskSidebarNav() {
             onClick={() => openPage("/scheduled-tasks")}
           >
             <CalendarClockIcon />
-            <span>定时任务</span>
+            <span>{gt`Scheduled tasks`}</span>
             {enabledTaskCount > 0 ? (
               <span className="ms-auto text-xs tabular-nums text-muted-foreground">
                 {enabledTaskCount}
@@ -42,7 +43,7 @@ export function DeskSidebarNav() {
         <SidebarMenuItem>
           <SidebarMenuButton isActive={pathname === "/skills"} onClick={() => openPage("/skills")}>
             <PuzzleIcon />
-            <span>技能与插件</span>
+            <span>{gt`Skills & plugins`}</span>
           </SidebarMenuButton>
         </SidebarMenuItem>
       </SidebarMenu>

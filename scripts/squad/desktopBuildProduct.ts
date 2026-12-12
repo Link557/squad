@@ -1,3 +1,4 @@
+import { SQUAD_APP_NAME as name } from "@t3tools/shared/squadBrand";
 import * as Config from "effect/Config";
 import * as Effect from "effect/Effect";
 import * as Schema from "effect/Schema";
@@ -10,8 +11,6 @@ export class SquadDesktopBuildOptionsError extends Schema.TaggedError<SquadDeskt
     return "Squad requires an ad-hoc macOS dir build without mock updates.";
   }
 }
-
-const name = "Squad";
 
 const squadDesktopBuildProduct = {
   stagePackage: { name: "squad", productName: name },

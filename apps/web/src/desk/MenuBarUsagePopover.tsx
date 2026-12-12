@@ -173,9 +173,7 @@ function LimitsTabView({
   if (pools.length === 0) {
     return (
       <div className="flex flex-1 items-center justify-center px-2 py-10 text-center">
-        <p className="text-sm leading-relaxed text-muted-foreground">
-          当前还没有可展示的订阅额度。连接支持额度查询的提供方后，这里会实时显示剩余配额。
-        </p>
+        <p className="text-sm leading-relaxed text-muted-foreground">暂无订阅额度。</p>
       </div>
     );
   }
@@ -227,7 +225,7 @@ function UsageMetricTabView({
   if (isPending && usage === null) {
     return (
       <div className="flex flex-1 items-center justify-center px-2 py-10 text-center">
-        <p className="text-sm text-muted-foreground">正在汇总最近 7 天的用量数据…</p>
+        <p className="text-sm text-muted-foreground">正在汇总用量…</p>
       </div>
     );
   }
@@ -236,8 +234,7 @@ function UsageMetricTabView({
     return (
       <div className="flex flex-1 items-center justify-center px-2 py-10 text-center">
         <p className="text-sm leading-relaxed text-muted-foreground">
-          最近 7 天暂无可统计的{metric === "cost" ? "费用" : " token "}
-          记录。开始对话后这里会自动更新。
+          {metric === "cost" ? "最近 7 天暂无费用记录。" : "最近 7 天暂无 Token 记录。"}
         </p>
       </div>
     );
@@ -302,7 +299,7 @@ function UsageMetricTabView({
                       ? formatUsd(totals?.costUsd ?? 0, locale)
                       : formatTokens(totals?.totalTokens ?? 0)}
                   </span>
-                  <span className="text-xs text-muted-foreground">{pct}%</span>
+                  <span className="text-sm text-muted-foreground">{pct}%</span>
                 </span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-muted">
@@ -368,7 +365,7 @@ export function MenuBarUsagePopoverView({
                 aria-selected={selected}
                 onClick={() => setActiveTab(tab.id)}
                 className={cn(
-                  "cursor-pointer rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                  "cursor-pointer rounded-md px-2.5 py-1 text-sm font-medium transition-colors",
                   selected
                     ? "bg-card text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground",
