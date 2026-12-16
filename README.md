@@ -1,123 +1,50 @@
 <p align="center">
-  <a href="https://t3.codes">
-    <img src="./assets/prod/t3-black-web-icon-192x192.png" width="80" height="80" alt="T3 Code logo" />
-  </a>
+  <img src="./assets/squad/logo.svg" width="112" alt="SQUAD 拼图标志" />
 </p>
 
-<h1 align="center">T3 Code</h1>
+<h1 align="center">SQUAD</h1>
 
-<p align="center">The open-source control plane for coding agents.</p>
+<p align="center">把 Claude Code、Codex、Antigravity 和 DeepSeek 带到同一个 Mac 桌面工作区。</p>
 
 <p align="center">
-  <a href="https://t3.codes/download"><strong>Download</strong></a> ·
-  <a href="https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824">iOS</a> ·
-  <a href="https://play.google.com/store/apps/details?id=com.t3tools.t3code">Android</a> ·
-  <a href="https://app.t3.codes">Web</a> ·
-  <a href="./docs/README.md">Docs</a> ·
-  <a href="https://discord.gg/jn4EGJjrvv">Discord</a>
+  <a href="https://github.com/Link557/squad/releases/latest"><strong>下载 SQUAD</strong></a> ·
+  <a href="#快速开始">快速开始</a> ·
+  <a href="./scripts/squad-takeover/README.md">迁移旧数据</a> ·
+  <a href="https://github.com/Link557/squad/issues">反馈问题</a>
 </p>
 
-<p align="center">
-  <a href="https://t3.codes">
-    <img src="./.github/readme/hero.webp" width="100%" alt="T3 Code on desktop with a finished Claude thread, next to the phone app asking to approve a command from Codex" />
-  </a>
-</p>
+## 在一个项目里分工
 
-T3 Code runs the coding agents on your machine and gives them one fast interface. Start a thread at your desk, then approve the next step from your phone.
+打开一个代码仓库，让 Claude Code 梳理调用链，用 Codex 实现改动，再开一个 DeepSeek 对话检查边界条件。每项任务都有独立的对话记录，你可以随时回到项目里查看进度和 Git 差异。
 
-It works with Claude Code, Codex, OpenCode, Grok Build, Antigravity, Kiro, Pi, Muse Code, fx, and any [ACP](./docs/user/providers-acp.md) agent. If an agent is set up on your computer, T3 Code can control it.
+- **并行改代码**　为需要同时修改文件的任务创建独立的 Git 工作树（worktree），分别审查和提交改动。
+- **查看用量**　在侧边栏看各助手的可用额度和 DeepSeek 余额。切换到其他应用时，也能从 macOS 菜单栏查看支持的账号额度。
+- **复用技能**　按助手浏览已安装的技能，查看用法，在对话里调用，或为自己的工作流程创建新技能。
+- **辨认当前助手**　螃蟹代表 Claude Code，云朵代表 Codex，星星代表 Antigravity，鲸鱼代表 DeepSeek。切换助手时，输入框旁的伙伴也会跟着换。
 
-## What you get
+## 快速开始
 
-- **Your subscriptions.** T3 Code does not resell tokens. It drives the agents you are already signed in to.
-- **Every agent in one place.** Change models in the middle of a thread. Let Claude hand a task to Codex.
-- **Desktop, web, and phone.** One server, and every client shows the same threads. There are apps for iOS and Android.
-- **Remote ready.** Run agents on any machine. Connect over your local network, Tailscale, or [T3 Connect](./docs/user/remote-access.md).
-- **Git built in.** Each thread can work in its own worktree. Review the diff, then commit, push, and open a pull request with one button.
-- **Fast.** Performance is a feature here. We measure it, and we treat a dropped frame as a bug.
-- **Open.** Source code is MIT licensed. If you don't like something, fork it under your own branding (see [Trademarks and forks](#trademarks-and-forks)).
+当前安装包适用于 **Apple 芯片（arm64）的 Mac，macOS 13 或更高版本**。请使用自己的助手账号、订阅或 API Key，模型费用由相应服务商收取。
 
-## Install
+1. 从 [GitHub Releases](https://github.com/Link557/squad/releases/latest) 下载以 `mac-arm64.dmg` 结尾的安装包和 `SHA256SUMS.txt`。将两个文件放在「下载」目录，打开终端核对校验值。
 
-### Desktop app
+   ```sh
+   cd ~/Downloads
+   shasum -a 256 -c SHA256SUMS.txt
+   ```
 
-[Download T3 Code](https://t3.codes/download) for macOS, Windows, or Linux. You can also use a package manager:
+2. 确认结果为 `OK` 后，打开 DMG，将 **Squad** 拖到「应用程序」，再从那里启动。
+3. 在欢迎页选择一个助手，按提示完成安装和登录。使用 DeepSeek 时，安装 DeepSeek Harness 后可选择账号登录或填写 API Key。使用内置模型时，发送第一条消息前就能选择推理强度。
+4. 添加项目文件夹，新建对话并选择助手。第一次可以先试试「找出这个项目的启动入口，列出运行测试的命令，先不要修改文件」。
 
-| Platform       | Command                                                              |
-| -------------- | -------------------------------------------------------------------- |
-| macOS          | `brew install --cask t3-code`                                        |
-| Windows        | `winget install T3Tools.T3Code` or `scoop install extras/t3code`     |
-| Arch Linux     | `yay -S t3code-bin`                                                  |
-| Nix            | `nix profile add github:NixOS/nixpkgs/nixos-unstable#t3code`         |
-| Debian, Ubuntu | `.deb` from [Releases](https://github.com/pingdotgg/t3code/releases) |
+> 当前版本使用本地临时签名（ad hoc），未经 Apple 公证。若 macOS 阻止打开，请先确认文件来源和校验结果。若「系统设置 → 隐私与安全性」中出现「仍要打开」，可为 Squad 单独确认。
 
-If you haven't added the Extras bucket, run `scoop bucket add extras` before installing with Scoop.
+## 更新与数据
 
-### Command line
+SQUAD 默认将项目记录、对话和设置保存在 `~/.squad`，可与 T3 Code 并存。需要带入已有记录时，请先阅读[迁移和备份说明](./scripts/squad-takeover/README.md)。
 
-This installs the `t3` command. Run `t3` to start the server and open the web app.
+桌面版采用手动更新。退出 Squad，下载并校验新版本，再替换「应用程序」中的旧版即可。保留 `~/.squad` 目录。
 
-```bash
-curl -fsSL https://t3.codes/install.sh | sh
-```
+## 项目来源
 
-On Windows, in PowerShell:
-
-```powershell
-irm https://t3.codes/install.ps1 | iex
-```
-
-To try it once without an install, run `npx t3@latest`.
-
-### Phone
-
-Get the app from the [App Store](https://apps.apple.com/us/app/t3-code-remote-claude-more/id6787819824) or [Google Play](https://play.google.com/store/apps/details?id=com.t3tools.t3code). Then follow [remote access](./docs/user/remote-access.md) to connect it to your computer.
-
-### Sign in to an agent
-
-T3 Code needs one agent that is installed and signed in. For example, install [Claude Code](https://claude.com/product/claude-code) and run `claude auth login`, or install [Codex CLI](https://developers.openai.com/codex/cli) and run `codex login`.
-
-[Provider setup](./docs/user/install.md#providers) has the steps for each agent. [Install T3 Code](./docs/user/install.md) covers nightly builds, AppImage, WSL, and NixOS.
-
-## "Wait, what are you selling me?"
-
-Nothing. We built T3 Code because we wanted the best possible development experience with agents. We were inspired by existing solutions like the Codex desktop app, Conductor, Claude Desktop and Cursor Glass, but none met our bar.
-
-We wanted something performant, remote-ready, and truly open. If we ever go the wrong direction, we want you to have everything you need to fork the source code and build the tool that you want, under your own name and branding.
-
-## Documentation
-
-- [Install and first run](./docs/user/install.md)
-- [Remote access from a phone or another machine](./docs/user/remote-access.md)
-- [Permission modes](./docs/user/permission-modes.md)
-- [Source control](./docs/user/source-control.md)
-- [Connect outside agents over MCP](./docs/user/outside-agents.md)
-- [FAQ](./docs/user/faq.md)
-
-[All docs](./docs/README.md) has the full list.
-
-## Contributing
-
-We have limited review capacity. Small, focused fixes are the most likely to be merged. Features need an approved discussion first.
-
-- Read [CONTRIBUTING.md](./CONTRIBUTING.md) before you report a bug or open a pull request.
-- Put feature requests in [Ideas](https://github.com/pingdotgg/t3code/discussions/categories/ideas).
-- Build from source with the [development runbook](./docs/operations/00_development.md#first-checkout). The [architecture overview](./docs/internals/01_architecture.md) explains how it works.
-- Get help in [Discord](https://discord.gg/jn4EGJjrvv).
-
-## License
-
-The source code in this repository is licensed under the [MIT License](./LICENSE).
-
-## Trademarks and forks
-
-The MIT license applies **only to the source code**. It does not grant any rights to T3 Tools, Inc.'s trademarks, branding, or trade dress, including the **T3 Code** name, wordmark, logos, and application icons.
-
-If you fork, redistribute, or build on T3 Code's source code:
-
-- **Use your own branding.** Replace the T3 Code name, wordmark, logos, and application icons in any public fork, redistributed build, website, package, or app store listing.
-- **Be explicitly clear that your project is unofficial.** Do not use the T3 Code name, wordmark, logo, or branding in your own projects without making it unmistakably clear that your project is unofficial and not affiliated with or endorsed by T3 Tools, Inc.
-
-Using our name, wordmark, logo, or branding in a way that suggests official status or affiliation is trademark infringement and unlawful. **Any project indicating or implying that it is an official version of T3 Code when it is not will be pursued to the full extent of the law.**
-
-See [TRADEMARK.md](./TRADEMARK.md) for the full trademark and branding policy.
+SQUAD 是基于 [T3 Code](https://github.com/pingdotgg/t3code) 独立开发和发布的分支。感谢上游团队与贡献者。源码采用 [MIT 许可证](./LICENSE)。
